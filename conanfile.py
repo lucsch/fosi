@@ -5,18 +5,12 @@ import os
 class Fosi(ConanFile):
     settings = "os", "compiler", "build_type", "arch"
     requires = [
-        "wxwidgets/3.2.2.1@terranum-conan+wxwidgets/stable",
-        "gdal/3.5.2@terranum-conan+gdal/stable",
-        "libtiff/4.4.0",
-        "libdeflate/1.12",
-        "proj/9.0.1",
-        "libjpeg/9e",
-        "libpng/1.6.38",
-        "sentry-native/0.6.0",
-        "sentry-crashpad/0.6.0",
-        "libcurl/7.85.0",
-        "zlib/1.2.13",
-        "openssl/1.1.1s"
+        "wxwidgets/3.2.5@terranum-conan+wxwidgets/stable",
+        "gdal/3.8.3@terranum-conan+gdal/stable",
+        "libdeflate/1.19",
+        "libpng/1.6.43",
+        "sentry-native/0.7.4",
+        "sentry-crashpad/0.6.5",
     ]
 
     # options = {
@@ -39,6 +33,10 @@ class Fosi(ConanFile):
         
         self.options["gdal"].with_curl = True # for xml support
         self.options["gdal"].shared = True
+
+        if self.settings.os == "Linux":
+            self.options["wxwidgets"].png = "system"
+            self.options['gdal'].with_png = False # to avoid static linking of libpng
 
 
         # this isn't needed anymore with wxWidgets 3.2.1

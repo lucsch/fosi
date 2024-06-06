@@ -47,6 +47,10 @@ if (MSVC)
   add_definitions(-D_CRT_SECURE_NO_WARNINGS)
 endif ()
 
+if (UNIX AND NOT APPLE)
+  find_package(PNG REQUIRED)
+  message(STATUS "PNG lib is : ${PNG_LIBRARY}")
+endif (UNIX AND NOT APPLE)
 
 # SOURCES FILES
 FILE (GLOB_RECURSE SRC_FILES src/*.cpp)
@@ -80,7 +84,9 @@ target_link_libraries(${CMAKE_PROJECT_NAME} CONAN_PKG::libpng)
 target_link_libraries(${CMAKE_PROJECT_NAME} CONAN_PKG::gdal)
 target_link_libraries(${CMAKE_PROJECT_NAME} CONAN_PKG::sentry-native)
 target_link_libraries(${CMAKE_PROJECT_NAME} vroomgis)
-
+if(UNIX AND NOT APPLE)
+  target_link_libraries(${CMAKE_PROJECT_NAME} ${PNG_LIBRARY} xkbcommon fontconfig)
+endif(UNIX AND NOT APPLE)
 
 
 # Copy plist to ToolMap (should be after add executable!
