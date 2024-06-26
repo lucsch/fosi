@@ -29,6 +29,10 @@ jobs:
         path: /home/runner/.conan
         key: conan-linux
 
+    - name: Install sentry-cli
+      run: |
+        pip install sentry-cli
+
     - name: Install Conan
       run: |
         python -m pip install --upgrade pip
