@@ -8,9 +8,10 @@ class Fosi(ConanFile):
         "wxwidgets/3.2.5@terranum-conan+wxwidgets/stable",
         "gdal/3.8.3@terranum-conan+gdal/stable",
         "libdeflate/1.19",
-        "libpng/1.6.43",
+        #"libpng/1.6.43",
         "sentry-native/0.7.4",
         "sentry-crashpad/0.6.5",
+        "libcurl/8.2.1"
     ]
 
     # options = {
@@ -37,7 +38,6 @@ class Fosi(ConanFile):
         if self.settings.os == "Linux":
             self.options["wxwidgets"].png = "system"
             self.options['gdal'].with_png = False # to avoid static linking of libpng
-
 
         # this isn't needed anymore with wxWidgets 3.2.1
         # if self.settings.os == "Linux":

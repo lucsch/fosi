@@ -18,8 +18,7 @@ include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 # CONAN MAGIC TRICK
 include(${CMAKE_BINARY_DIR}/conanbuildinfo.cmake)
-conan_basic_setup(TARGETS)
-include_directories(${CONAN_INCLUDE_DIRS})
+conan_basic_setup()
 
 if (UNIX)
     add_definitions(-std=c++11)
@@ -27,7 +26,7 @@ endif (UNIX)
 
 ##### VROOMGIS
 include(FetchContent)
-set(VROOMGIS_GIT_TAG 32d8ea0f42d191667b3ef55eae9b088bb5e119b4)
+set(VROOMGIS_GIT_TAG 5c704dcbc1172d6e687ec32cd3ccc28f65033d9a)
 FetchContent_Declare(
         vroomgis
         GIT_REPOSITORY https://github.com/terranum-ch/vroomgis.git
@@ -80,14 +79,11 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
 )
 
 add_dependencies(${CMAKE_PROJECT_NAME} vroomgis)
-target_link_libraries(${CMAKE_PROJECT_NAME} CONAN_PKG::libpng)
-target_link_libraries(${CMAKE_PROJECT_NAME} CONAN_PKG::gdal)
-target_link_libraries(${CMAKE_PROJECT_NAME} CONAN_PKG::sentry-native)
+target_link_libraries(${CMAKE_PROJECT_NAME} ${CONAN_LIBS})
 target_link_libraries(${CMAKE_PROJECT_NAME} vroomgis)
 if (UNIX AND NOT APPLE)
-    target_link_libraries(${CMAKE_PROJECT_NAME} ${PNG_LIBRARY} xkbcommon fontconfig)
+    target_link_libraries(${CMAKE_PROJECT_NAME} ${PNG_LIBRARY} xkbcommon)
 endif (UNIX AND NOT APPLE)
-
 
 # Copy plist to ToolMap (should be after add executable!
 configure_file(build/custominfo.plist ${CMAKE_BINARY_DIR}/custominfo.plist)
