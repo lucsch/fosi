@@ -1,4 +1,4 @@
-name: OSX build (Intel)
+name: OSX build
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-10.15
+    runs-on: macos-14
 
     env:
       BUILD_TYPE: RelWithDebInfo
@@ -18,10 +18,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Python 3.8
-        uses: actions/setup-python@v4
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
         with:
-          python-version: 3.8
+          python-version: '3.10'
+
+      - name: Cache Conan libs
+        id: cache-conan
+        uses: pat-s/always-upload-cache@v3.0.11
+        with:
+          path: /Users/runner/.conan
+          key: conan-osx
 
       - name: Install conan
         run: |
@@ -30,7 +37,7 @@ jobs:
 
           # gitlab support
           conan config set general.revisions_enabled=1
-          conan remote add gitlab https://gitlab.com/api/v4/packages/conan
+          conan remote add gitlab https://gitlab.com/api/v4/packages/conan --force
           conan user gitlab+deploy-token-653038 -r gitlab -p sBwmejFz5Pn-gZPSNFMy
 
       - name: Install sentry-cli
@@ -41,7 +48,7 @@ jobs:
         run: |
           mkdir ${{github.workspace}}/bin
           cd ${{github.workspace}}/bin
-          conan install ..
+          conan install .. --build=missing
 
       - name: Configure
         working-directory: ${{github.workspace}}/bin
@@ -52,17 +59,6 @@ jobs:
         run: |
           cmake --build . --config ${{env.BUILD_TYPE}}
           cmake --build . --target install
-
-      - name: Extract debug symbols
-        run: |
-          cd ${{github.workspace}}/bin
-          dsymutil bin/Fosi.app/Contents/MacOS/Fosi -o Fosi.dSYM
-
-      - name: Upload debug symbols
-        if: github.event_name == 'release' && github.event.action == 'created'
-        run: |
-          cd ${{github.workspace}}/bin
-          sentry-cli --auth-token 0894f6f8a43641b092fe0ad0b992f576967f2172c7154904b76f2f8daf04b579 upload-dif --org terranum --project fosi bin --include-sources
 
       - name: Installer DND
         run: |
@@ -75,16 +71,6 @@ jobs:
           path: |
             ${{github.workspace}}/bin/*.dmg
             ${{github.workspace}}/bin/*.dSYM
-
-  #      - name: Upload release
-  #        if: github.event_name == 'release' && github.event.action == 'created'
-  #        uses: xresloader/upload-to-github-release@v1
-  #        env:
-  #          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  #        with:
-  #          file: "bin/*.dmg;bin/*.dSYM"
-  #          tags: true
-  #          draft: true
 
   upload_all:
     name: Upload if release

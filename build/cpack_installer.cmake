@@ -11,6 +11,13 @@ else()
     install(DIRECTORY ${CMAKE_BINARY_DIR}/share DESTINATION .)
 endif()
 
+# moving dSym out of the binary
+if(APPLE AND EXISTS ${CMAKE_BINARY_DIR}/bin/${CMAKE_PROJECT_NAME}.app/Contents/MacOS/${CMAKE_PROJECT_NAME}.dSYM)
+    install(CODE "file(COPY ${CMAKE_BINARY_DIR}/bin/${CMAKE_PROJECT_NAME}.app/Contents/MacOS/${CMAKE_PROJECT_NAME}.dSYM DESTINATION ${CMAKE_BINARY_DIR}/bin)")
+    install(CODE "file(REMOVE_RECURSE ${CMAKE_BINARY_DIR}/bin/${CMAKE_PROJECT_NAME}.app/Contents/MacOS/${CMAKE_PROJECT_NAME}.dSYM)")
+    install(CODE "MESSAGE(\"Removing ${CMAKE_BINARY_DIR}/bin/${CMAKE_PROJECT_NAME}.app/Contents/MacOS/${CMAKE_PROJECT_NAME}.dSYM\")")
+endif()
+
 # search dll to install
 if (WIN32)
     install(
