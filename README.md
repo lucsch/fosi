@@ -27,8 +27,10 @@ presets (with Visual Studio, configure with the `conan-default` preset).
 `sentry-native` is built from sources by `--build=missing`: its ConanCenter binaries use zlib 1.3, while
 wxWidgets and GDAL use zlib 1.4.
 
-[sentry-cli](https://docs.sentry.io/cli/) is required (`pipx install sentry-cli`): every build uploads
-the debug files to Sentry.
+[Sentry CLI](https://cli.sentry.dev) v4 (command `sentry`, installed with `pipx install sentry-cli`) is
+required: every build uploads the debug files and sources of `bin` to the Sentry project `terranum/fosi`.
+Log in once with `sentry auth login`; in CI the token comes from the `SENTRY_AUTH_TOKEN` secret.
+For a build without upload, configure with `-DSENTRY_CLI_NAME=/usr/bin/true`.
 
 The build goes to `cmake-build-<type>`, the executable, `crashpad_handler` and the PROJ / GDAL data
 (`share/proj`, `share/gdal`) to its `bin` folder. To run FOSI from there, first source
@@ -36,4 +38,4 @@ The build goes to `cmake-build-<type>`, the executable, `crashpad_handler` and t
 
 With [Zed](https://zed.dev), `.zed/tasks.json` provides tasks (`task: spawn`) to install the dependencies,
 build and run FOSI in Debug and Release, and `.zed/debug.json` debugger configurations (`debugger: start`,
-CodeLLDB) for FOSI. Without sentry-cli, they build without uploading to Sentry.
+CodeLLDB) for FOSI. Without Sentry CLI, they build without uploading to Sentry.

@@ -117,21 +117,18 @@ if (APPLE)
     endif ()
 endif ()
 
-# upload source and debug symbols to sentry
-find_program(SENTRY_CLI_NAME "sentry-cli")
-message(STATUS "sentry-cli: ${SENTRY_CLI_NAME}")
+# upload source and debug symbols to sentry with Sentry CLI v4 (command "sentry").
+# Authentication: "sentry auth login" on a workstation, SENTRY_AUTH_TOKEN in CI.
+# The debug files are searched in bin (executable, .app with its dSYM, .pdb, crashpad_handler).
+find_program(SENTRY_CLI_NAME sentry)
+message(STATUS "Sentry CLI: ${SENTRY_CLI_NAME}")
 if (NOT SENTRY_CLI_NAME)
-    message(FATAL_ERROR "sentry-cli not found. Install sentry-cli with : pipx install sentry-cli")
+    message(FATAL_ERROR "Sentry CLI not found. Install it with: pipx install sentry-cli (provides the 'sentry' command)")
 else ()
     add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
-            COMMAND ${SENTRY_CLI_NAME}
-            debug-files upload
-            --auth-token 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
-            --include-sources
-            --org terranum
-            --project fosi
-            ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR} ${CMAKE_BINARY_DIR}/bin
-            upload-dif ${CMAKE_BINARY_DIR}/${CMAKE_PROJECT_NAME}.app)
+            COMMAND ${CMAKE_COMMAND} -E env SENTRY_ORG=terranum SENTRY_PROJECT=fosi
+            ${SENTRY_CLI_NAME} debug-files upload --include-sources --no-wait ${CMAKE_BINARY_DIR}/bin
+            VERBATIM)
 endif ()
 
 # create installer using CPACK

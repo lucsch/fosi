@@ -5,7 +5,7 @@
 // with FOSI in Debug and the dependencies in Release from ConanCenter, and CMake
 // configure if needed), then writes cmake-build-debug/conanrun.env (GDAL_DATA, PROJ_DATA,
 // OPENSSL_MODULES), loaded by CodeLLDB through "envFile".
-// Without sentry-cli, CMake is configured with SENTRY_CLI_NAME=/usr/bin/true (no upload
+// Without Sentry CLI ("sentry"), CMake is configured with SENTRY_CLI_NAME=/usr/bin/true (no upload
 // to Sentry), as in tasks.json.
 [
   {
@@ -20,7 +20,7 @@
       "command": "sh",
       "args": [
         "-c",
-        "{ test -f cmake-build-debug/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-debug/CMakeCache.txt || cmake --preset conan-debug $(command -v sentry-cli >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-debug --target Fosi && ( . cmake-build-debug/generators/conanrun.sh && env ) | grep -E '^(GDAL_DATA|PROJ_DATA|OPENSSL_MODULES)=' > cmake-build-debug/conanrun.env"
+        "{ test -f cmake-build-debug/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-debug/CMakeCache.txt || cmake --preset conan-debug $(command -v sentry >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-debug --target Fosi && ( . cmake-build-debug/generators/conanrun.sh && env ) | grep -E '^(GDAL_DATA|PROJ_DATA|OPENSSL_MODULES)=' > cmake-build-debug/conanrun.env"
       ],
       "cwd": "$ZED_WORKTREE_ROOT"
     }
@@ -37,7 +37,7 @@
       "command": "sh",
       "args": [
         "-c",
-        "{ test -f cmake-build-debug/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-debug/CMakeCache.txt || cmake --preset conan-debug $(command -v sentry-cli >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-debug --target Fosi && ( . cmake-build-debug/generators/conanrun.sh && env ) | grep -E '^(GDAL_DATA|PROJ_DATA|OPENSSL_MODULES)=' > cmake-build-debug/conanrun.env"
+        "{ test -f cmake-build-debug/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-debug/CMakeCache.txt || cmake --preset conan-debug $(command -v sentry >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-debug --target Fosi && ( . cmake-build-debug/generators/conanrun.sh && env ) | grep -E '^(GDAL_DATA|PROJ_DATA|OPENSSL_MODULES)=' > cmake-build-debug/conanrun.env"
       ],
       "cwd": "$ZED_WORKTREE_ROOT"
     }
