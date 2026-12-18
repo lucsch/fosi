@@ -33,3 +33,7 @@ the debug files to Sentry.
 The build goes to `cmake-build-<type>`, the executable, `crashpad_handler` and the PROJ / GDAL data
 (`share/proj`, `share/gdal`) to its `bin` folder. To run FOSI from there, first source
 `cmake-build-<type>/generators/conanrun.sh` (sets `GDAL_DATA` and `PROJ_DATA`).
+
+With [Zed](https://zed.dev), `.zed/tasks.json` provides tasks (`task: spawn`) to install the dependencies,
+build and run FOSI in Debug and Release, and `.zed/debug.json` debugger configurations (`debugger: start`,
+CodeLLDB) for FOSI. Without sentry-cli, they build without uploading to Sentry.

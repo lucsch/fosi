@@ -1,0 +1,83 @@
+// Zed tasks for FOSI (Conan 2 + CMake presets).
+// Run with "task: spawn" (cmd-shift-p) or alt-shift-t.
+//
+// Builds go to cmake-build-release and cmake-build-debug. The build tasks run
+// "conan install" when the build folder does not exist yet and "cmake --preset"
+// when it is not configured. Debug builds compile FOSI in Debug and use the
+// Release binaries of the dependencies from ConanCenter.
+//
+// Every build uploads the debug files to Sentry with sentry-cli. When sentry-cli is
+// not installed, the configure step sets SENTRY_CLI_NAME=/usr/bin/true: the build works and
+// nothing is uploaded (run "Clean build directories" after installing sentry-cli).
+[
+  // ---------- Conan install (always re-run it after changing conanfile.py) ----------
+  {
+    "label": "Conan install (Release)",
+    "command": "conan install . --build=missing -s build_type=Release -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "save": "all"
+  },
+  {
+    "label": "Conan install (Debug)",
+    "command": "conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "save": "all"
+  },
+
+  // ---------- Build (runs Conan install and CMake configure if needed) ----------
+  {
+    "label": "Build FOSI (Release)",
+    "command": "{ test -f cmake-build-release/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-release/CMakeCache.txt || cmake --preset conan-release $(command -v sentry-cli >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-release",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "save": "all"
+  },
+  {
+    "label": "Build FOSI (Debug)",
+    "command": "{ test -f cmake-build-debug/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-debug/CMakeCache.txt || cmake --preset conan-debug $(command -v sentry-cli >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-debug",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "save": "all"
+  },
+
+  // ---------- Run FOSI (build first, with the Conan runtime environment: GDAL_DATA, PROJ_DATA) ----------
+  {
+    "label": "Run FOSI (Release)",
+    "command": "{ test -f cmake-build-release/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-release/CMakeCache.txt || cmake --preset conan-release $(command -v sentry-cli >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-release && . cmake-build-release/generators/conanrun.sh && if [ -d cmake-build-release/bin/Fosi.app ]; then cmake-build-release/bin/Fosi.app/Contents/MacOS/Fosi; else cmake-build-release/bin/Fosi; fi",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "save": "all"
+  },
+  {
+    "label": "Run FOSI (Debug)",
+    "command": "{ test -f cmake-build-debug/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-debug/CMakeCache.txt || cmake --preset conan-debug $(command -v sentry-cli >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-debug && . cmake-build-debug/generators/conanrun.sh && if [ -d cmake-build-debug/bin/Fosi.app ]; then cmake-build-debug/bin/Fosi.app/Contents/MacOS/Fosi; else cmake-build-debug/bin/Fosi; fi",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "save": "all"
+  },
+
+  // ---------- Clean ----------
+  {
+    "label": "Clean build directories",
+    "command": "rm -rf cmake-build-debug cmake-build-release CMakeUserPresets.json compile_commands.json",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "save": "none"
+  }
+]

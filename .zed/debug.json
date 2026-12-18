@@ -1,0 +1,45 @@
+// Zed debug configurations for FOSI. See https://zed.dev/docs/debugger
+// Start with "debugger: start" (F4) and pick a configuration.
+//
+// Before launching, each configuration builds FOSI in cmake-build-debug (Conan install
+// with FOSI in Debug and the dependencies in Release from ConanCenter, and CMake
+// configure if needed), then writes cmake-build-debug/conanrun.env (GDAL_DATA, PROJ_DATA,
+// OPENSSL_MODULES), loaded by CodeLLDB through "envFile".
+// Without sentry-cli, CMake is configured with SENTRY_CLI_NAME=/usr/bin/true (no upload
+// to Sentry), as in tasks.json.
+[
+  {
+    "label": "Debug FOSI (macOS)",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/cmake-build-debug/bin/Fosi.app/Contents/MacOS/Fosi",
+    "args": [],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "envFile": "$ZED_WORKTREE_ROOT/cmake-build-debug/conanrun.env",
+    "build": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "{ test -f cmake-build-debug/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-debug/CMakeCache.txt || cmake --preset conan-debug $(command -v sentry-cli >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-debug --target Fosi && ( . cmake-build-debug/generators/conanrun.sh && env ) | grep -E '^(GDAL_DATA|PROJ_DATA|OPENSSL_MODULES)=' > cmake-build-debug/conanrun.env"
+      ],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    }
+  },
+  {
+    "label": "Debug FOSI (Linux)",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/cmake-build-debug/bin/Fosi",
+    "args": [],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "envFile": "$ZED_WORKTREE_ROOT/cmake-build-debug/conanrun.env",
+    "build": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "{ test -f cmake-build-debug/generators/conan_toolchain.cmake || conan install . --build=missing -s build_type=Release -s \"&:build_type=Debug\" -s \"gdal/*:compiler.cppstd=gnu20\" -s \"arrow/*:compiler.cppstd=gnu20\"; } && { test -f cmake-build-debug/CMakeCache.txt || cmake --preset conan-debug $(command -v sentry-cli >/dev/null || echo -DSENTRY_CLI_NAME=/usr/bin/true); } && cmake --build --preset conan-debug --target Fosi && ( . cmake-build-debug/generators/conanrun.sh && env ) | grep -E '^(GDAL_DATA|PROJ_DATA|OPENSSL_MODULES)=' > cmake-build-debug/conanrun.env"
+      ],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    }
+  }
+]

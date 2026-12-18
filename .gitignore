@@ -6,3 +6,4 @@ _local
 build/.cmake/*
 CMakeUserPresets.json
 compile_commands.json
+.sentry-native/*
