@@ -17,8 +17,6 @@
 #include "vrlabel.h"
 #include "vrlayerraster.h"
 #include "vrlayervector.h"
-#include "vroomgis_bmp.h"
-#include "vroomgis_toolbmp.h"
 #include "vrprogress.h"
 #include "vrrender.h"
 #include "vrshapeeditor.h"
@@ -1161,8 +1159,6 @@ Frame::Frame(const wxString& title)
     m_Editor = nullptr;
 
     // Design interface
-    vroomgis_initialize_images();
-    vroomgis_initialize_images_toolbar();
     CreateStatusBar(3);
     // disable help menu into statusbar
     SetStatusBarPane(-1);
@@ -1221,8 +1217,6 @@ Frame::~Frame() {
 
     delete wxLog::SetActiveTarget(NULL);
 
-    vroomgis_clear_images();
-    vroomgis_uninitialize_images_toolbar();
     sentry_close();
 }
 

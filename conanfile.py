@@ -1,79 +1,71 @@
-from conans import ConanFile, CMake
 import os
+
+from conan import ConanFile
+from conan.tools.cmake import CMake, CMakeToolchain
+from conan.tools.files import copy
 
 
 class Fosi(ConanFile):
+    name = "fosi"
     settings = "os", "compiler", "build_type", "arch"
-    requires = [
-        "wxwidgets/3.2.5@terranum-conan+wxwidgets/stable",
-        "gdal/3.8.3@terranum-conan+gdal/stable",
-        "libdeflate/1.19",
-        "libpng/1.6.43",
-        "sentry-native/0.7.4",
-        "sentry-crashpad/0.6.5",
-        "libcurl/8.2.1"
-    ]
+    generators = "CMakeDeps"
+    default_options = {
+        # Linux: the static libblkid (libmount) and libgdal both define crc32c
+        "libmount/*:shared": True,
+    }
 
-    # options = {
-    #     "unit_test": [True, False],
-    #     "code_coverage": [True, False]}
-    #
-    # default_options = {
-    #     "unit_test": False,
-    #     "code_coverage": False}
+    def requirements(self):
+        # wxWidgets, GDAL and their dependencies are prebuilt binaries from ConanCenter:
+        # keep their default options, otherwise Conan has to build them from sources.
+        # The ConanCenter binaries of gdal/3.13.3 (and arrow/26) are built in C++20: pass
+        # "-s gdal/*:compiler.cppstd=gnu20 -s arrow/*:compiler.cppstd=gnu20" ("=20" with MSVC),
+        # see README.md.
+        self.requires("wxwidgets/3.3.4")
+        self.requires("gdal/3.13.3")
 
-    generators = "cmake", "gcc", "txt"
+        # Used directly by FOSI (update.cpp, frameabout.cpp). Versions from the graph of
+        # gdal/3.13.3, to keep the ConanCenter binaries.
+        self.requires("geos/3.12.0")
+        self.requires("libcurl/8.23.0")
 
-    # def requirements(self):
-    #     if self.options.unit_test or self.options.code_coverage:
-    #         self.requires("gtest/1.12.1")
+        # Crash reporting, crashpad backend (crashpad_handler is part of this package).
+        # The ConanCenter binaries of sentry-native are built with zlib/1.3 while wxWidgets
+        # and GDAL use zlib/1.4: sentry-native (and libunwind on Linux) are built from
+        # sources with --build=missing.
+        self.requires("sentry-native/0.16.8")
 
-    def configure(self):
-        # if self.options.code_coverage:
-        #     self.options.unit_test = True
-        
-        self.options["gdal"].with_curl = True # for xml support
-        self.options["gdal"].shared = True
+    def layout(self):
+        # One folder per build type: cmake-build-release, cmake-build-debug
+        # ("build/" already contains CMake scripts of the project).
+        build_type = str(self.settings.build_type).lower()
+        self.folders.source = "."
+        self.folders.build = f"cmake-build-{build_type}"
+        self.folders.generators = os.path.join(self.folders.build, "generators")
 
-        if self.settings.os == "Linux":
-            self.options["wxwidgets"].png = "system"
-            self.options['gdal'].with_png = False # to avoid static linking of libpng
+    def generate(self):
+        CMakeToolchain(self).generate()
 
-        # this isn't needed anymore with wxWidgets 3.2.1
-        # if self.settings.os == "Linux":
-        #    self.options["wxwidgets"].webview = False  # webview control isn't available on linux.
-
-    def imports(self):
-        # copy libraries
-        self.copy("*.dll", dst="bin", src="bin")  # From bin to bin
-        self.copy("*.dylib", dst="bin", src="lib")
-        if self.settings.os == "Linux":
-            self.copy("*.so*", dst="bin", src="lib")
-
-        # copy proj library datum
-        if self.settings.os == "Windows" or self.settings.os == "Linux":
-            self.copy("*", dst="share/proj", src="res", root_package="proj")
-        # copy proj.db into the binary directory on Linux
-        if self.settings.os == "Linux":
-            self.copy("proj.db", dst="bin", src="res", root_package="proj")
+        bin_dir = os.path.join(self.build_folder, "bin")
         if self.settings.os == "Macos":
-            self.copy("*", dst="bin/Fosi.app/Contents/share/proj", src="res", root_package="proj")
+            share_dir = os.path.join(bin_dir, "Fosi.app", "Contents", "share")
+            handler_dir = os.path.join(bin_dir, "Fosi.app", "Contents", "MacOS")
+        else:
+            share_dir = os.path.join(bin_dir, "share")
+            handler_dir = bin_dir
 
-        # copy crashpad binary
-        self.copy("crashpad_handler*", dst="bin", src="bin", root_package="sentry-crashpad")
-        if self.settings.os == "Macos":
-            self.copy("crashpad_handler*", dst="bin/Fosi.app/Contents/MacOS", src="bin", root_package="sentry-crashpad")
+        # PROJ (proj.db) and GDAL data next to the executable
+        proj_res = os.path.join(self.dependencies["proj"].package_folder, "res")
+        copy(self, "*", proj_res, os.path.join(share_dir, "proj"))
+        gdal_res = os.path.join(self.dependencies["gdal"].package_folder, "res")
+        copy(self, "*", gdal_res, share_dir)
+
+        # crashpad handler, started by sentry at runtime
+        sentry_bin = os.path.join(self.dependencies["sentry-native"].package_folder, "bin")
+        copy(self, "crashpad_handler*", sentry_bin, handler_dir)
 
     def build(self):
         cmake = CMake(self)
-        # if self.options.unit_test:
-        #     cmake.definitions["USE_UNITTEST"] = "ON"
-        # if self.options.code_coverage:
-        #     cmake.definitions["USE_UNITTEST"] = "ON"
-        #     cmake.definitions["USE_CODECOV"] = "ON"
-
         cmake.configure()
         cmake.build()
-
         if self.settings.os == "Macos":
             cmake.install()

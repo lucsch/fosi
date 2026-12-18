@@ -8,22 +8,23 @@ FOSI ("Swiss GIS knife") is a C++ wxWidgets desktop GIS application built on top
 
 ## Build
 
-Uses **Conan 1.x** (legacy `from conans import ConanFile`, `cmake` generator — not Conan 2) plus CMake ≥ 3.18. Build out of source in `bin/` (the directory CI uses):
+Uses **Conan 2** (`CMakeToolchain` + `CMakeDeps`) and CMake ≥ 3.20, dependencies only from ConanCenter. See README.md for the full commands; in short, from the repo root:
 
 ```bash
-mkdir bin && cd bin
-conan install .. --build=missing      # CI on Linux also passes --build=gtk
-conan build ..                        # runs cmake configure + build (and install on macOS)
+conan install . --build=missing -s 'gdal/*:compiler.cppstd=gnu20' -s 'arrow/*:compiler.cppstd=gnu20'
+cmake --preset conan-release
+cmake --build --preset conan-release
 ```
 
-- Conan profile on Linux must use `compiler.libcxx=libstdc++11`. wxWidgets and GDAL come from the `gitlab` remote (`conan remote add gitlab https://gitlab.com/api/v4/packages/conan`), packages `@terranum-conan+.../stable`.
-- `CMakeLists.txt` includes `${CMAKE_BINARY_DIR}/conanbuildinfo.cmake`, so plain `cmake` only works in a build dir where `conan install` has already run.
-- **`sentry-cli` is required at configure time** (`pipx install sentry-cli`); CMake fails with FATAL_ERROR otherwise. A POST_BUILD step uploads debug files/sources to Sentry on every build.
-- vroomGIS is fetched with `FetchContent` at a pinned commit (`VROOMGIS_GIT_TAG` in `CMakeLists.txt`); bump that hash to update it.
+- The `cppstd=gnu20` settings (`=20` with MSVC) are mandatory: the ConanCenter binaries of gdal/3.13.3 and arrow/26 are C++20, otherwise GDAL is "Invalid". FOSI itself is C++17.
+- Goal of `conanfile.py`: use ConanCenter binaries as much as possible. Keep the default options of wxWidgets/GDAL, and pin direct dependencies (`geos`, `libcurl`) to the versions in gdal's graph: another version changes the package_id and forces a source build. `sentry-native` (and `libunwind` on Linux) is always built from sources (its binaries use zlib 1.3, wx/GDAL zlib 1.4). `libmount/*:shared=True` avoids a duplicate `crc32c` symbol between libgdal and libblkid on Linux.
+- `layout()` builds in `cmake-build-<build_type>` (not `build/`, which holds CMake scripts). `generate()` copies PROJ/GDAL data and `crashpad_handler` into `cmake-build-<type>/bin` (into `Fosi.app/Contents` on macOS). Run the app after sourcing `generators/conanrun.sh`.
+- Debug-symbol builds: `-s build_type=Release -s '&:build_type=RelWithDebInfo'` (deps stay Release binaries) and the `conan-relwithdebinfo` presets; with Visual Studio the configure preset is `conan-default`.
+- **`sentry-cli` is required at configure time** (`pipx install sentry-cli`); CMake fails with FATAL_ERROR otherwise. A POST_BUILD step uploads debug files/sources to Sentry on every build. For a local build without upload: `-DSENTRY_CLI_NAME=/usr/bin/true`.
+- vroomGIS is fetched with `FetchContent` at a pinned commit (`VROOMGIS_GIT_TAG` in `CMakeLists.txt`) and built with `BUILD_VROOMGIS_WITH_CONAN=ON`; bump that hash to update it. Its images are accessed through `vrBitmaps` (`vrbitmaps.h`).
 - `build/version.cmake` generates `version.h` in the build dir from git (`GIT_REV`, `GIT_NUMBER` = commit count is the patch version). Needs a git checkout with history (CI uses `fetch-depth: 0`).
 - Sources are globbed (`src/*.cpp`, `art/*.cpp`) — re-run CMake after adding files.
-- Conan `imports()` copies shared libs, PROJ data (`share/proj`, `proj.db`) and `crashpad_handler` next to the binary; at runtime `PROJ_LIB` may need to point to `bin/share/proj`.
-- CI: `.github/workflows/{linux,osx,windows}-build.yml` (push-triggered, Release).
+- CI: `.github/workflows/{linux,osx,windows}-build.yml` (Ubuntu 24.04/gcc 13, macOS 15/apple-clang 17, Windows 2022/msvc 194 — the compilers of the ConanCenter binaries). macOS and Windows build RelWithDebInfo and package with CPack (DMG / ZIP), attached to GitHub releases.
 
 ## Tests
 

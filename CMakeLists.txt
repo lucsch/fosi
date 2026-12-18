@@ -1,7 +1,10 @@
 # CMAKE BUILD FILE FOR FOSI
-cmake_minimum_required(VERSION 3.18) # To support FetchContent / FetchContent_MakeAvailable / SOURCE_SUBDIR
+cmake_minimum_required(VERSION 3.20) # FetchContent_MakeAvailable, required by vroomgis
 
 PROJECT("Fosi")
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/build ${CMAKE_MODULE_PATH})
 
@@ -16,13 +19,16 @@ set(CMAKE_PROJECT_VERSION_MINOR ${${PROJECT_NAME}_MINOR_VERSION})
 set(CMAKE_PROJECT_VERSION_PATCH ${GIT_NUMBER})
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
-# CONAN MAGIC TRICK
-include(${CMAKE_BINARY_DIR}/conanbuildinfo.cmake)
-conan_basic_setup()
+# Dependencies are provided by Conan 2 (CMakeToolchain + CMakeDeps), see README.md
+find_package(wxWidgets CONFIG REQUIRED)
+find_package(GDAL CONFIG REQUIRED)
+find_package(geos CONFIG REQUIRED)
+find_package(CURL CONFIG REQUIRED)
+find_package(sentry CONFIG REQUIRED)
 
-if (UNIX)
-    add_definitions(-std=c++11)
-endif (UNIX)
+# executables, PROJ / GDAL data and crashpad_handler (copied by conanfile.py) go to bin.
+# The generator expression avoids the per-configuration sub-folder of Visual Studio.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_BINARY_DIR}/bin>)
 
 ##### VROOMGIS
 include(FetchContent)
@@ -30,13 +36,12 @@ set(VROOMGIS_GIT_TAG 77b823fc6311c50956c2de949ef0351f6caf3f0c)
 FetchContent_Declare(
         vroomgis
         GIT_REPOSITORY https://github.com/terranum-ch/vroomgis.git
-        GIT_TAG ${VROOMGIS_GIT_TAG}
-        SOURCE_SUBDIR vroomgis)
+        GIT_TAG ${VROOMGIS_GIT_TAG})
 message(STATUS "getting vroomgis commit ${VROOMGIS_GIT_TAG}")
-
+set(BUILD_TESTS OFF CACHE INTERNAL "Turn off vroomgis tests")
+set(BUILD_APPS OFF CACHE INTERNAL "Turn off vroomgis apps")
+set(BUILD_VROOMGIS_WITH_CONAN ON CACHE INTERNAL "vroomgis uses the Conan packages")
 FetchContent_MakeAvailable(vroomgis)
-include_directories(${vroomgis_SOURCE_DIR}/vroomgis/src)
-include_directories(${vroomgis_SOURCE_DIR}/vroomgis/art)
 
 # Export for sourcetrail
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -45,11 +50,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if (MSVC)
     add_definitions(-D_CRT_SECURE_NO_WARNINGS)
 endif ()
-
-if (UNIX AND NOT APPLE)
-    find_package(PNG REQUIRED)
-    message(STATUS "PNG lib is : ${PNG_LIBRARY}")
-endif (UNIX AND NOT APPLE)
 
 # SOURCES FILES
 FILE(GLOB_RECURSE SRC_FILES src/*.cpp)
@@ -78,12 +78,8 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
         src/resource.rc
 )
 
-add_dependencies(${CMAKE_PROJECT_NAME} vroomgis)
-target_link_libraries(${CMAKE_PROJECT_NAME} ${CONAN_LIBS})
-target_link_libraries(${CMAKE_PROJECT_NAME} vroomgis)
-if (UNIX AND NOT APPLE)
-    target_link_libraries(${CMAKE_PROJECT_NAME} ${PNG_LIBRARY} xkbcommon)
-endif (UNIX AND NOT APPLE)
+target_link_libraries(${CMAKE_PROJECT_NAME}
+        vroomgis wxWidgets::wxWidgets GDAL::GDAL GEOS::geos_c CURL::libcurl sentry::sentry)
 
 # Copy plist to ToolMap (should be after add executable!
 configure_file(build/custominfo.plist ${CMAKE_BINARY_DIR}/custominfo.plist)

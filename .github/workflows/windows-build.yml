@@ -2,6 +2,7 @@ name: Windows build
 
 on:
   push:
+  workflow_dispatch:
   release:
     types:
       - created
@@ -9,83 +10,92 @@ on:
 jobs:
   build:
     name: Windows build
-    
-    runs-on: windows-2019
+
+    # Visual Studio 2022 (msvc 194), the compiler used for the ConanCenter Windows
+    # binaries: wxWidgets, GDAL and their dependencies are downloaded, not built.
+    # Only packages without a matching binary (sentry-native) are built.
+    runs-on: windows-2022
 
     env:
-      BUILD_TYPE: RelWithDebInfo
-      PROJ_LIB: ${{github.workspace}}/bin/share/proj
+      # Dependencies in Release (ConanCenter binaries), FOSI in RelWithDebInfo for the
+      # debug symbols (pdb) sent to Sentry. GDAL 3.13.3 and Arrow 26 binaries are
+      # built in C++20 (see README.md).
+      CONAN_ARGS: >-
+        -s build_type=Release
+        -s &:build_type=RelWithDebInfo
+        -s gdal/*:compiler.cppstd=20
+        -s arrow/*:compiler.cppstd=20
+      BUILD_DIR: cmake-build-relwithdebinfo
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
-        fetch-depth: 0
+        fetch-depth: 0  # version number from the git history
 
-    - name: Set up Python 3.8
-      uses: actions/setup-python@v4
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v7
       with:
-        python-version: 3.8
+        python-version: '3.12'
 
-    - name: Install conan
+    - name: Install Conan and sentry-cli
       run: |
         python -m pip install --upgrade pip
-        pip install conan==1.*
+        pip install "conan>=2.35,<3" sentry-cli
+        conan profile detect --force
+        conan profile show
 
-        # gitlab support
-        conan config set general.revisions_enabled=1
-        conan remote add gitlab https://gitlab.com/api/v4/packages/conan
-        conan user gitlab+deploy-token-653038 -r gitlab -p sBwmejFz5Pn-gZPSNFMy
+    - name: Cache Conan packages
+      uses: actions/cache@v6
+      with:
+        path: ~/.conan2/p
+        key: conan2-windows-${{ hashFiles('conanfile.py') }}
+        restore-keys: conan2-windows-
 
     - name: Install libraries
-      run: |
-        mkdir ${{github.workspace}}/bin
-        cd ${{github.workspace}}/bin
-        conan install .. --build=libtiff
+      shell: bash
+      run: conan install . --build=missing $CONAN_ARGS
 
-    - name: Configure
-      working-directory: ${{github.workspace}}/bin
-      run: cmake .. -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
-
+    # Visual Studio is a multi-configuration generator: the configure preset is
+    # "conan-default", the build preset "conan-relwithdebinfo".
     - name: Build
-      working-directory: ${{github.workspace}}/bin
-      run: cmake --build . --config ${{env.BUILD_TYPE}}
-
-#    - name: Run tests
-#      working-directory: ${{github.workspace}}/bin/bin
-#      run: .\UnitTests
+      run: |
+        cmake --preset conan-default
+        cmake --build --preset conan-relwithdebinfo
 
     - name: CPack
-      working-directory: ${{github.workspace}}/bin
-      run: |
-        cpack -C ${{env.BUILD_TYPE}} -G ZIP
-# cpack -C ${{env.BUILD_TYPE}} -G WIX
+      working-directory: ${{ env.BUILD_DIR }}
+      run: cpack -C RelWithDebInfo -G ZIP
 
     - name: Upload
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         path: |
-          ${{github.workspace}}/bin/*.zip
-          ${{github.workspace}}/bin/*.msi
-          ${{github.workspace}}/bin/bin/*.pdb
+          ${{ env.BUILD_DIR }}/*.zip
+          ${{ env.BUILD_DIR }}/bin/*.pdb
+
+    # Remove temporary build and source folders before the cache is saved.
+    - name: Clean Conan cache
+      if: always()
+      run: conan cache clean "*"
 
   upload_all:
     name: Upload if release
     needs: [build]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     if: github.event_name == 'release' && github.event.action == 'created'
 
     steps:
-      - uses: actions/download-artifact@v3
-        with:
-          name: artifact
-          path: dist
+    - uses: actions/download-artifact@v4
+      with:
+        name: artifact
+        path: dist
 
-      - name: Upload to releases
-        uses: xresloader/upload-to-github-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          file: "dist/*.zip;dist/*.msi;dist/bin/*.pdb"
-          tags: true
-          draft: true
-          verbose: true
+    - name: Upload to releases
+      uses: xresloader/upload-to-github-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        file: "dist/*.zip;dist/bin/*.pdb"
+        tags: true
+        draft: true
+        verbose: true

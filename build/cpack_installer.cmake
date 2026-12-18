@@ -8,7 +8,8 @@ install(TARGETS ${CMAKE_PROJECT_NAME}
 if (APPLE)
     message(STATUS "Skipping share directory on OSX")
 else()
-    install(DIRECTORY ${CMAKE_BINARY_DIR}/share DESTINATION .)
+    # PROJ and GDAL data, copied by conanfile.py
+    install(DIRECTORY ${CMAKE_BINARY_DIR}/bin/share DESTINATION .)
 endif()
 
 # moving dSym out of the binary
@@ -36,8 +37,6 @@ endif()
 
 
 if (WIN32)
-    # install proj files
-    install(DIRECTORY ${PROJ_SHARE_PATH} DESTINATION share)
     install(FILES build/set-env.bat DESTINATION .)
 
     # install Microsoft Visual Studio librairies (MSVCP140.DLL, etc.)
