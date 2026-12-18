@@ -26,7 +26,7 @@ endif (UNIX)
 
 ##### VROOMGIS
 include(FetchContent)
-set(VROOMGIS_GIT_TAG 5c704dcbc1172d6e687ec32cd3ccc28f65033d9a)
+set(VROOMGIS_GIT_TAG 77b823fc6311c50956c2de949ef0351f6caf3f0c)
 FetchContent_Declare(
         vroomgis
         GIT_REPOSITORY https://github.com/terranum-ch/vroomgis.git
@@ -61,7 +61,7 @@ FILE(GLOB_RECURSE ART_FILES_H art/*.h)
 SET(HEAD_FILES ${HEAD_FILES} ${ART_FILES_H})
 SOURCE_GROUP(header FILES ${HEAD_FILES})
 
-#INCLUDE 
+#INCLUDE
 INCLUDE_DIRECTORIES("${PROJECT_SOURCE_DIR}/src/")
 INCLUDE_DIRECTORIES("${PROJECT_SOURCE_DIR}/art/")
 
@@ -140,5 +140,3 @@ endif ()
 
 # create installer using CPACK
 include("build/cpack_installer.cmake")
-
-
