@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<wxFormBuilder_Project>
+    <FileVersion major="1" minor="18" />
+    <object class="Project" expanded="1">
+        <property name="cpp_class_decoration"></property>
+        <property name="code_generation">C++</property>
+        <property name="cpp_disconnect_events">1</property>
+        <property name="embedded_files_path">res</property>
+        <property name="encoding">UTF-8</property>
+        <property name="cpp_event_generation">connect</property>
+        <property name="file">preference_dlg_base</property>
+        <property name="first_id">1000</property>
+        <property name="cpp_help_provider">none</property>
+        <property name="internationalize">1</property>
+        <property name="name">preference</property>
+        <property name="cpp_namespace"></property>
+        <property name="path">.</property>
+        <property name="cpp_precompiled_header"></property>
+        <property name="relative_path">1</property>
+        <property name="cpp_use_enum">0</property>
+        <property name="use_microsoft_bom">0</property>
+        <object class="Dialog" expanded="1">
+            <property name="center">wxBOTH</property>
+            <property name="event_handler">impl_virtual</property>
+            <property name="id">wxID_ANY</property>
+            <property name="name">PreferenceDlg</property>
+            <property name="size"></property>
+            <property name="style">wxDEFAULT_DIALOG_STYLE</property>
+            <property name="title">Preferences</property>
+            <object class="wxBoxSizer" expanded="1">
+                <property name="minimum_size"></property>
+                <property name="name">m_MainSizer</property>
+                <property name="orient">wxVERTICAL</property>
+                <property name="permission">none</property>
+                <object class="sizeritem" expanded="1">
+                    <property name="border">5</property>
+                    <property name="flag">wxEXPAND|wxALL</property>
+                    <property name="proportion">1</property>
+                    <object class="wxNotebook" expanded="1">
+                        <property name="id">wxID_ANY</property>
+                        <property name="name">m_Notebook</property>
+                        <property name="permission">protected</property>
+                        <property name="style"></property>
+                        <object class="notebookpage" expanded="1">
+                            <property name="bitmap"></property>
+                            <property name="label">General</property>
+                            <property name="select">1</property>
+                            <object class="wxPanel" expanded="1">
+                                <property name="id">wxID_ANY</property>
+                                <property name="name">m_GeneralPanel</property>
+                                <property name="permission">protected</property>
+                                <property name="window_style">wxTAB_TRAVERSAL</property>
+                                <object class="wxBoxSizer" expanded="1">
+                                    <property name="minimum_size"></property>
+                                    <property name="name">m_GeneralSizer</property>
+                                    <property name="orient">wxVERTICAL</property>
+                                    <property name="permission">none</property>
+                                    <object class="sizeritem" expanded="1">
+                                        <property name="border">5</property>
+                                        <property name="flag">wxEXPAND</property>
+                                        <property name="proportion">0</property>
+                                        <object class="wxFlexGridSizer" expanded="1">
+                                            <property name="cols">2</property>
+                                            <property name="rows">5</property>
+                                            <property name="growablecols">1</property>
+                                            <property name="growablerows"></property>
+                                            <property name="hgap">0</property>
+                                            <property name="vgap">0</property>
+                                            <property name="flexible_direction">wxBOTH</property>
+                                            <property name="non_flexible_grow_mode">wxFLEX_GROWMODE_SPECIFIED</property>
+                                            <property name="minimum_size"></property>
+                                            <property name="name">m_GeneralGridSizer</property>
+                                            <property name="permission">none</property>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">5</property>
+                                                <property name="flag">wxALL|wxALIGN_RIGHT|wxALIGN_CENTER_VERTICAL</property>
+                                                <property name="proportion">0</property>
+                                                <object class="wxStaticText" expanded="1">
+                                                    <property name="id">wxID_ANY</property>
+                                                    <property name="name">m_UnitLabel</property>
+                                                    <property name="permission">none</property>
+                                                    <property name="label">Units:</property>
+                                                    <property name="wrap">-1</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">5</property>
+                                                <property name="flag">wxALL|wxEXPAND</property>
+                                                <property name="proportion">0</property>
+                                                <object class="wxChoice" expanded="1">
+                                                    <property name="id">wxID_ANY</property>
+                                                    <property name="name">m_UnitChoiceCtrl</property>
+                                                    <property name="permission">protected</property>
+                                                    <property name="choices">&quot;Meters&quot; &quot;Degree Minute Second&quot;</property>
+                                                    <property name="selection">0</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">5</property>
+                                                <property name="flag">wxALL|wxALIGN_RIGHT|wxALIGN_CENTER_VERTICAL</property>
+                                                <property name="proportion">0</property>
+                                                <object class="wxStaticText" expanded="1">
+                                                    <property name="id">wxID_ANY</property>
+                                                    <property name="name">m_BackgroundLabel</property>
+                                                    <property name="permission">none</property>
+                                                    <property name="label">Background color:</property>
+                                                    <property name="wrap">-1</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">5</property>
+                                                <property name="flag">wxALL</property>
+                                                <property name="proportion">0</property>
+                                                <object class="wxColourPickerCtrl" expanded="1">
+                                                    <property name="id">wxID_ANY</property>
+                                                    <property name="name">m_BackgroundColourCtrl</property>
+                                                    <property name="permission">protected</property>
+                                                    <property name="colour">0,0,0</property>
+                                                    <property name="style">wxCLRP_DEFAULT_STYLE</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">5</property>
+                                                <property name="flag">wxALL|wxALIGN_RIGHT|wxALIGN_CENTER_VERTICAL</property>
+                                                <property name="proportion">0</property>
+                                                <object class="wxStaticText" expanded="1">
+                                                    <property name="id">wxID_ANY</property>
+                                                    <property name="name">m_SelectionLabel</property>
+                                                    <property name="permission">none</property>
+                                                    <property name="label">Selection color:</property>
+                                                    <property name="wrap">-1</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">5</property>
+                                                <property name="flag">wxALL</property>
+                                                <property name="proportion">0</property>
+                                                <object class="wxColourPickerCtrl" expanded="1">
+                                                    <property name="id">wxID_ANY</property>
+                                                    <property name="name">m_SelectionColourCtrl</property>
+                                                    <property name="permission">protected</property>
+                                                    <property name="colour">255,0,0</property>
+                                                    <property name="style">wxCLRP_DEFAULT_STYLE</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">0</property>
+                                                <property name="flag">wxEXPAND</property>
+                                                <property name="proportion">0</property>
+                                                <object class="spacer" expanded="1">
+                                                    <property name="height">0</property>
+                                                    <property name="permission">protected</property>
+                                                    <property name="width">0</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">5</property>
+                                                <property name="flag">wxALL</property>
+                                                <property name="proportion">0</property>
+                                                <object class="wxCheckBox" expanded="1">
+                                                    <property name="id">wxID_ANY</property>
+                                                    <property name="name">m_RelativePathCtrl</property>
+                                                    <property name="permission">protected</property>
+                                                    <property name="label">Save relative path</property>
+                                                    <property name="checked">0</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">0</property>
+                                                <property name="flag">wxEXPAND</property>
+                                                <property name="proportion">0</property>
+                                                <object class="spacer" expanded="1">
+                                                    <property name="height">0</property>
+                                                    <property name="permission">protected</property>
+                                                    <property name="width">0</property>
+                                                </object>
+                                            </object>
+                                            <object class="sizeritem" expanded="1">
+                                                <property name="border">5</property>
+                                                <property name="flag">wxALL</property>
+                                                <property name="proportion">0</property>
+                                                <object class="wxCheckBox" expanded="1">
+                                                    <property name="id">wxID_ANY</property>
+                                                    <property name="name">m_BuildOverviewCtrl</property>
+                                                    <property name="permission">protected</property>
+                                                    <property name="label">Build overviews</property>
+                                                    <property name="checked">0</property>
+                                                </object>
+                                            </object>
+                                        </object>
+                                    </object>
+                                </object>
+                            </object>
+                        </object>
+                        <object class="notebookpage" expanded="1">
+                            <property name="bitmap"></property>
+                            <property name="label">Updates</property>
+                            <property name="select">0</property>
+                            <object class="wxPanel" expanded="1">
+                                <property name="id">wxID_ANY</property>
+                                <property name="name">m_UpdatesPanel</property>
+                                <property name="permission">protected</property>
+                                <property name="window_style">wxTAB_TRAVERSAL</property>
+                                <object class="wxBoxSizer" expanded="1">
+                                    <property name="minimum_size"></property>
+                                    <property name="name">m_UpdatesSizer</property>
+                                    <property name="orient">wxVERTICAL</property>
+                                    <property name="permission">none</property>
+                                    <object class="sizeritem" expanded="1">
+                                        <property name="border">5</property>
+                                        <property name="flag">wxALL</property>
+                                        <property name="proportion">0</property>
+                                        <object class="wxCheckBox" expanded="1">
+                                            <property name="id">wxID_ANY</property>
+                                            <property name="name">m_CheckAtStartup</property>
+                                            <property name="permission">protected</property>
+                                            <property name="label">Check for updates at startup</property>
+                                            <property name="checked">0</property>
+                                        </object>
+                                    </object>
+                                    <object class="sizeritem" expanded="1">
+                                        <property name="border">5</property>
+                                        <property name="flag">wxALL</property>
+                                        <property name="proportion">0</property>
+                                        <object class="wxStaticText" expanded="1">
+                                            <property name="id">wxID_ANY</property>
+                                            <property name="name">m_ProxyLabel</property>
+                                            <property name="permission">none</property>
+                                            <property name="label">Proxy informations:</property>
+                                            <property name="wrap">-1</property>
+                                        </object>
+                                    </object>
+                                    <object class="sizeritem" expanded="1">
+                                        <property name="border">5</property>
+                                        <property name="flag">wxALL|wxEXPAND</property>
+                                        <property name="proportion">0</property>
+                                        <object class="wxTextCtrl" expanded="1">
+                                            <property name="id">wxID_ANY</property>
+                                            <property name="name">m_ProxyInfo</property>
+                                            <property name="permission">protected</property>
+                                            <property name="value"></property>
+                                            <property name="maxlength">0</property>
+                                        </object>
+                                    </object>
+                                    <object class="sizeritem" expanded="1">
+                                        <property name="border">5</property>
+                                        <property name="flag">wxALL</property>
+                                        <property name="proportion">0</property>
+                                        <object class="wxStaticText" expanded="1">
+                                            <property name="id">wxID_ANY</property>
+                                            <property name="name">m_ProxyHelpLabel</property>
+                                            <property name="permission">none</property>
+                                            <property name="label">Please use the following form: myproxy.com:8080</property>
+                                            <property name="wrap">-1</property>
+                                        </object>
+                                    </object>
+                                </object>
+                            </object>
+                        </object>
+                    </object>
+                </object>
+                <object class="sizeritem" expanded="1">
+                    <property name="border">5</property>
+                    <property name="flag">wxEXPAND|wxALL</property>
+                    <property name="proportion">0</property>
+                    <object class="wxStdDialogButtonSizer" expanded="1">
+                        <property name="Apply">0</property>
+                        <property name="Cancel">1</property>
+                        <property name="ContextHelp">0</property>
+                        <property name="Help">0</property>
+                        <property name="No">0</property>
+                        <property name="OK">1</property>
+                        <property name="Save">0</property>
+                        <property name="Yes">0</property>
+                        <property name="minimum_size"></property>
+                        <property name="name">m_ButtonSizer</property>
+                        <property name="permission">none</property>
+                        <event name="OnOKButtonClick">OnSave</event>
+                    </object>
+                </object>
+            </object>
+        </object>
+    </object>
+</wxFormBuilder_Project>
