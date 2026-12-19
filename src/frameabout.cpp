@@ -4,6 +4,7 @@
 #include "geos_c.h"
 #include "curl/curl.h"
 #include "toolbarbitmaps.h"
+#include "sentry.h"
 
 FrameAbout::FrameAbout(wxWindow *parent, wxWindowID id, const wxString &title, const wxPoint &pos, const wxSize &size,
                        long style)
@@ -20,6 +21,7 @@ FrameAbout::FrameAbout(wxWindow *parent, wxWindowID id, const wxString &title, c
     myVersion << "GDAL: " << GDAL_RELEASE_NAME << "\n";
     myVersion << "GEOS: " << GEOS_VERSION << "\n";
     myVersion << "LibCurl: " << curl_version() << "\n";
+    myVersion << "Sentry: " << SENTRY_SDK_VERSION << "\n";
     myVersion << wxVERSION_STRING << "\n";
 
     myVersion << wxGetOsDescription();
