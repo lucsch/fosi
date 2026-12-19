@@ -167,5 +167,12 @@ else ()
             VERBATIM)
 endif ()
 
+# unit tests (GoogleTest, provided by Conan), run with ctest
+option(FOSI_BUILD_TESTS "Build the unit tests" ON)
+if (FOSI_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(test)
+endif ()
+
 # create installer using CPACK
 include("build/cpack_installer.cmake")

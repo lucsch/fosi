@@ -28,7 +28,7 @@ cmake --build --preset conan-release
 
 ## Tests
 
-Unit tests are currently **disabled** (test step commented out in CI and conanfile). `test/build/CMakeLists.txt` is a legacy CxxTest setup (`test/src/test_plint.h`, testing `PlIntOperation` only) and is not wired into the main CMake build.
+GoogleTest (`gtest/1.16.0`, a Conan `test_requires`; 1.16 is the last version accepting the C++14 that MSVC profiles default to). `test/` builds `FosiTests` (option `FOSI_BUILD_TESTS`, ON by default) into `cmake-build-<type>/test`, not `bin` (packaged, uploaded to Sentry). It recompiles the UI-free sources (`plintoperation.cpp`, `Excel.cpp`, `core/*.cpp`) instead of linking the app; a new tested source must be added to `test/CMakeLists.txt`. `test_main.cpp` initialises wxWidgets base (`wxInitializer`) and GDAL (`GDALAllRegister`, DEMs are built with the `MEM` driver). Run with `ctest --preset conan-<type> --output-on-failure` (also run in the 3 CI workflows).
 
 ## Formatting
 

@@ -222,20 +222,22 @@ PlInt_Tool_DLG::PlInt_Tool_DLG( PlInt_DLG * parent, wxWindowID id, const wxStrin
     _CreateControls();
     
     vrRenderer * myRenderer = m_ParentDlg->m_ViewerLayerManager->GetRenderer(m_ParentDlg->m_DemListCtrl->GetStringSelection());
-    wxASSERT(myRenderer);
-    vrLayerRasterGDAL * myLayer = static_cast<vrLayerRasterGDAL* >(myRenderer->GetLayer());
-    
+
     wxFileName myVectorLayerName (m_ParentDlg->m_VectorListCtrl->GetStringSelection());
     vrRenderer * myRendererVect = m_ParentDlg->m_ViewerLayerManager->GetRenderer(myVectorLayerName.GetFullPath());
     // if not found try adding "memory" extension
     if (myRendererVect == NULL) {
         myVectorLayerName.SetExt(_T("memory"));
+        myRendererVect = m_ParentDlg->m_ViewerLayerManager->GetRenderer(myVectorLayerName.GetFullPath());
     }
-    myRendererVect = m_ParentDlg->m_ViewerLayerManager->GetRenderer(myVectorLayerName.GetFullPath());
-    wxASSERT(myRenderer);
-    vrLayerVectorOGR * myLayerVector = static_cast<vrLayerVectorOGR* >(myRendererVect->GetLayer());
-    
-    m_Operation = new PlIntOperation(myLayer, 0, myLayerVector);
+
+    if (myRenderer == NULL || myRendererVect == NULL) {
+        wxLogError(_("Unable to find the selected DEM or line layer!"));
+    } else {
+        vrLayerRasterGDAL * myLayer = static_cast<vrLayerRasterGDAL* >(myRenderer->GetLayer());
+        vrLayerVectorOGR * myLayerVector = static_cast<vrLayerVectorOGR* >(myRendererVect->GetLayer());
+        m_Operation = new PlIntOperation(myLayer, 0, myLayerVector);
+    }
 	
 	// Connect Events
 	this->Connect( wxEVT_CLOSE_WINDOW, wxCloseEventHandler( PlInt_Tool_DLG::OnClose ) );
@@ -299,7 +301,7 @@ void PlInt_Tool_DLG::UpdateControls (bool liveupdate){
 
 
 void PlInt_Tool_DLG::ComputeLine (){
-    if (m_Overlay->GetPointAdded() != 3) {
+    if (m_Operation == NULL || m_Overlay->GetPointAdded() != 3) {
         return;
     }
     
@@ -321,7 +323,9 @@ void PlInt_Tool_DLG::OnEditPoints( wxCommandEvent& event ) {
 
 void PlInt_Tool_DLG::OnClearPoints( wxCommandEvent& event ) {
     m_Overlay->ClearPoints(true);
-    m_Operation->ClearPoints();
+    if (m_Operation != NULL) {
+        m_Operation->ClearPoints();
+    }
     UpdateControls(true);
 }
 

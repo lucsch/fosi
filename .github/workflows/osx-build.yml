@@ -62,6 +62,9 @@ jobs:
           cmake --build --preset conan-relwithdebinfo -j $(sysctl -n hw.ncpu)
           cmake --build --preset conan-relwithdebinfo --target install
 
+      - name: Tests
+        run: ctest --preset conan-relwithdebinfo --output-on-failure
+
       - name: Installer DND
         working-directory: ${{ env.BUILD_DIR }}
         run: cpack -G DragNDrop

@@ -59,6 +59,9 @@ jobs:
         cmake --preset conan-release
         cmake --build --preset conan-release -j $(nproc)
 
+    - name: Tests
+      run: ctest --preset conan-release --output-on-failure
+
     # Remove temporary build and source folders before the cache is saved.
     - name: Clean Conan cache
       if: always()

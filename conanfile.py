@@ -34,6 +34,11 @@ class Fosi(ConanFile):
         # sources with --build=missing.
         self.requires("sentry-native/0.16.8")
 
+    def build_requirements(self):
+        # Unit tests (test/, CMake option FOSI_BUILD_TESTS). 1.16 is the last version
+        # supporting C++14, the default cppstd that "conan profile detect" sets for MSVC.
+        self.test_requires("gtest/1.16.0")
+
     def layout(self):
         # One folder per build type: cmake-build-release, cmake-build-debug
         # ("build/" already contains CMake scripts of the project).

@@ -272,9 +272,9 @@ void Frame::_CreateToolbar() {
     my_toolbar->AddTool(MENU_EDITION_START, labels[4],
                         Bitmaps::GetBitmap(Bitmaps::ID::EDITION_START, str_color, wxSize(24, 24)), labels[4]);
     my_toolbar->AddTool(MENU_TOOL_DRAW, labels[5],
-                        Bitmaps::GetBitmap(Bitmaps::ID::EDITION_DRAW, str_color, wxSize(24, 24)), labels[4]);
+                        Bitmaps::GetBitmap(Bitmaps::ID::EDITION_DRAW, str_color, wxSize(24, 24)), labels[5]);
     my_toolbar->AddTool(MENU_TOOL_MODFIY, labels[6],
-                        Bitmaps::GetBitmap(Bitmaps::ID::EDITION_MODIFY, str_color, wxSize(24, 24)), labels[4]);
+                        Bitmaps::GetBitmap(Bitmaps::ID::EDITION_MODIFY, str_color, wxSize(24, 24)), labels[6]);
     my_toolbar->Realize();
 }
 

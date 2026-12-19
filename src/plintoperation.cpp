@@ -11,6 +11,8 @@
 #include "vrlayervector.h"
 #include "wx/stdpaths.h"
 
+#include <vector>
+
 
 PlIntOperation::PlIntOperation(vrLayerRasterGDAL * mnt, int bandno, vrLayerVectorOGR * shape) {
     m_MNT = mnt;
@@ -101,15 +103,27 @@ bool PlIntOperation::GetPlaneInfo(double & dip, double & direction) {
     OGRPoint ac = _ComputeVector(0, 2);
     OGRPoint abac = _MultiplyVector(ab, ac);
 
+    // collinear (or identical) points don't define a plane
+    double norm = sqrt(abac.getX() * abac.getX() + abac.getY() * abac.getY() + abac.getZ() * abac.getZ());
+    if (norm < 1e-12) {
+        return false;
+    }
+
+    // horizontal plane: no dip, the direction is undefined (0 by convention)
     double horiz = sqrt( abac.getX() * abac.getX() + abac.getY() * abac.getY() );
-    double azimuth_radian = acos( abac.getY() / horiz  );
+    if (horiz < 1e-12 * norm) {
+        dip = 0.0;
+        direction = 0.0;
+        return true;
+    }
+
+    double azimuth_radian = acos( wxClip(abac.getY() / horiz, -1.0, 1.0) );
     double azimuth_degre = 180.0 * (azimuth_radian) / M_PI;
     
     if (abac.getX() < 0){
         azimuth_degre = 360.0 - azimuth_degre;
     }
    
-    double norm = sqrt(abac.getX() * abac.getX() + abac.getY() * abac.getY() + abac.getZ() * abac.getZ());
     double bdip = -1.0 * 180 * asin( abac.getZ() / norm ) / M_PI;
     if (bdip < 0) {
         direction = azimuth_degre;
@@ -178,9 +192,9 @@ bool PlIntOperation::ComputeLineFullResolution (vrCoordinate * coord){
     _ComputeABCD(a, b, c, d);
     
     // read row by row the entire DEM
-    for (unsigned int height_i = 0 ; height_i < myImgPx.GetHeight() ; height_i++) {
-        double imgdata_size = myImgPx.GetWidth() * GDALGetDataTypeSizeBytes(GDT_Float32);
-        float * imgdata = (float *) CPLMalloc(imgdata_size);
+    std::vector<float> rowdata(myImgPx.GetWidth());
+    float * imgdata = rowdata.data();
+    for (int height_i = 0 ; height_i < myImgPx.GetHeight() ; height_i++) {
         if(m_MNT->GetDatasetRef()->RasterIO(GF_Read,
                                             0,
                                             height_i,
@@ -197,7 +211,7 @@ bool PlIntOperation::ComputeLineFullResolution (vrCoordinate * coord){
         }
         
         // compute under / above plane
-        for (unsigned int width_i = 0; width_i < myImgPx.GetWidth() ; width_i++) {
+        for (int width_i = 0; width_i < myImgPx.GetWidth() ; width_i++) {
             OGRPoint myPt;
             myPt.setX( myImgReal.GetLeft() + ( width_i * m_MNT->GetPixelWidth() ) );
             myPt.setY( myImgReal.GetTop() + ( height_i * m_MNT->GetPixelHeight() ) );
@@ -224,7 +238,6 @@ bool PlIntOperation::ComputeLineFullResolution (vrCoordinate * coord){
                                 0) != CE_None){
             break;
         }
-        CPLFree(imgdata);
     }
     
     
@@ -252,6 +265,8 @@ bool PlIntOperation::ComputeLineFullResolution (vrCoordinate * coord){
     vrLayerVectorOGR myOutVector;
     if(myOutVector.Create(myVectorFileName.GetFullPath(), 3) == false){ // 3 is for polygon
         wxLogError( _("Creation of %s file failed."), myVectorFileName.GetFullName());
+        GDALClose(hOutDS);
+        return false;
     }
     
     OGRFieldDefn myFieldDefn ("Value", OFTInteger);
@@ -371,8 +386,9 @@ bool PlIntOperation::ComputeLineSmallResolution (vrCoordinate * coord){
     
     // read row by row
     double myYinc = myImgPxExtractedResult.GetHeight() / myRasterPxSizeY;
+    std::vector<float> rowdata(static_cast<size_t>(myRasterPxSizeX));
+    float * imgdata = rowdata.data();
     for (unsigned int i = 0 ; i < myRasterPxSizeY; i++) {
-        float * imgdata = (float *) CPLMalloc(myRasterPxSizeX * GDALGetDataTypeSizeBytes(GDT_Float32));
         if(m_MNT->GetDatasetRef()->RasterIO(GF_Read,
                                             myImgPxExtractedResult.GetLeft(),
                                             myImgPxExtractedResult.GetTop() + ( i * myYinc ),
@@ -416,7 +432,6 @@ bool PlIntOperation::ComputeLineSmallResolution (vrCoordinate * coord){
                                 0) != CE_None){
             break;
         }
-        CPLFree(imgdata);
     }
     
     
@@ -444,6 +459,8 @@ bool PlIntOperation::ComputeLineSmallResolution (vrCoordinate * coord){
     vrLayerVectorOGR myOutVector;
     if(myOutVector.Create(myVectorFileName.GetFullPath(), 3) == false){ // 3 is for polygon
         wxLogError( _("Creation of %s file failed."), myVectorFileName.GetFullName());
+        GDALClose(hOutDS);
+        return false;
     }
     
     OGRFieldDefn myFieldDefn ("Value", OFTInteger);
@@ -494,8 +511,11 @@ bool PlIntOperation::_ConvertPolygonToLines (vrLayerVectorOGR * polyvector){
 
     OGRPolygon myIntersectPolygon;
     myIntersectPolygon.addRing(&myRing);
-    OGRGeometry * myPolyBuffer = myIntersectPolygon.Buffer(-1.0 * m_MNT->GetPixelWidth());
-    wxASSERT_MSG(myPolyBuffer, "Are you using a version of GDAL built without the GEOS library ?");
+    OGRGeometryUniquePtr myPolyBuffer(myIntersectPolygon.Buffer(-1.0 * m_MNT->GetPixelWidth()));
+    if (!myPolyBuffer) {
+        wxLogError(_("Buffer computation failed, is GDAL built without the GEOS library?"));
+        return false;
+    }
     
     // convert polygons with attribut (1) to lines
     polyvector->SetAttributeFilter("Value=1");
@@ -505,17 +525,18 @@ bool PlIntOperation::_ConvertPolygonToLines (vrLayerVectorOGR * polyvector){
         OGRPolygon * myPoly = static_cast<OGRPolygon*>( poFeature->GetGeometryRef());
         OGRLineString myLineExt;
         myLineExt.addSubLineString(myPoly->getExteriorRing());
-        OGRGeometry * myIntersectGeom = myPolyBuffer->Intersection(&myLineExt);
+        // AddFeature() copies the geometry
+        OGRGeometryUniquePtr myIntersectGeom(myPolyBuffer->Intersection(&myLineExt));
         if (myIntersectGeom) {
-            m_Shape->AddFeature(myIntersectGeom);
+            m_Shape->AddFeature(myIntersectGeom.get());
         }
         
-        for (unsigned int i = 0 ; i< myPoly->getNumInteriorRings(); i++) {
+        for (int i = 0 ; i< myPoly->getNumInteriorRings(); i++) {
             OGRLineString myLineInt;
             myLineInt.addSubLineString(myPoly->getInteriorRing(i));
-            OGRGeometry * myGeom = myPolyBuffer->Intersection(&myLineInt);
+            OGRGeometryUniquePtr myGeom(myPolyBuffer->Intersection(&myLineInt));
             if (myGeom) {
-                m_Shape->AddFeature(myGeom);
+                m_Shape->AddFeature(myGeom.get());
             }
         }
 		OGRFeature::DestroyFeature(poFeature);

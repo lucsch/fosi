@@ -106,12 +106,6 @@ void Excel::Write(const int row, const int col, const char* value)
 /// write a double to the file
 void Excel::Write(const int row, const int col, const double value)
 {
-  if (value == 0)
-  {
-    strcpy(error, "Cannot write to file. No value provided.");
-    return;
-  }
-
   if (!IsOpen())
   {
     strcpy(error, "Cannot write to file. No file open.");

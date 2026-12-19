@@ -66,6 +66,9 @@ jobs:
         cmake --preset conan-default
         cmake --build --preset conan-relwithdebinfo
 
+    - name: Tests
+      run: ctest --preset conan-relwithdebinfo --output-on-failure
+
     - name: CPack
       working-directory: ${{ env.BUILD_DIR }}
       run: cpack -C RelWithDebInfo -G ZIP

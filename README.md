@@ -34,6 +34,10 @@ required: every build uploads the debug files and sources of `bin` to the Sentry
 Log in once with `sentry auth login`; in CI the token comes from the `SENTRY_AUTH_TOKEN` secret.
 For a build without upload, configure with `-DSENTRY_CLI_NAME=/usr/bin/true`.
 
+Unit tests (GoogleTest) are built with the application; run them with
+`ctest --preset conan-release --output-on-failure` (or `conan-relwithdebinfo`, `conan-debug`). Disable
+them with `-DFOSI_BUILD_TESTS=OFF`.
+
 The build goes to `cmake-build-<type>`, the executable, `crashpad_handler` and the PROJ / GDAL data
 (`share/proj`, `share/gdal`) to its `bin` folder. To run FOSI from there, first source
 `cmake-build-<type>/generators/conanrun.sh` (sets `GDAL_DATA` and `PROJ_DATA`).

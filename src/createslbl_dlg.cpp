@@ -73,7 +73,7 @@ bool CreateSLBL_DLG::TransferDataFromWindow(){
 
 
 vrLayerRaster *  CreateSLBL_DLG::GetInputRaster (){
-    wxFileName myLayerName (m_InputListCtrl->GetStringSelection());
+    wxFileName myLayerName (m_InputListCtrl->GetValue());
     if (myLayerName.Exists() == false) {
         wxLogError(_("File: %s didn't exists!"), myLayerName.GetFullName());
         return NULL;
@@ -91,11 +91,11 @@ vrLayerRaster *  CreateSLBL_DLG::GetInputRaster (){
 
 
 vrLayerRaster * CreateSLBL_DLG::GetMaskRaster (){
-    if (m_MaskUseCtrl->IsChecked() == false || m_MaskListCtrl->GetStringSelection() == wxEmptyString) {
+    if (m_MaskUseCtrl->IsChecked() == false || m_MaskListCtrl->GetValue() == wxEmptyString) {
         return NULL;
     }
     
-    wxFileName myLayerName (m_MaskListCtrl->GetStringSelection());
+    wxFileName myLayerName (m_MaskListCtrl->GetValue());
     if (myLayerName.GetExt() == wxEmptyString) {
         myLayerName.SetExt(_T("memory"));
     }
@@ -223,12 +223,12 @@ void CreateSLBL_DLG::OnMaskBrowseBtn( wxCommandEvent& event ) {
 
 
 void CreateSLBL_DLG::OnUpdateUIOK( wxUpdateUIEvent& event ) {
-    if (m_InputListCtrl->GetStringSelection() == wxEmptyString) {
+    if (m_InputListCtrl->GetValue() == wxEmptyString) {
         event.Enable(false);
         return;
     }
     
-    if (m_MaskUseCtrl->IsChecked() && m_MaskListCtrl->GetStringSelection() == wxEmptyString) {
+    if (m_MaskUseCtrl->IsChecked() && m_MaskListCtrl->GetValue() == wxEmptyString) {
         event.Enable(false);
         return;
     }
