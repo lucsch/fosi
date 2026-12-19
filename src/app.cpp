@@ -7,7 +7,11 @@
 
 
 #include "app.h"
+
+#include <wx/fileconf.h>
+
 #include "framemain.h"
+#include "telemetry.h"
 #include "version.h"
 
 IMPLEMENT_APP(App);
@@ -23,6 +27,12 @@ bool App::OnInit(){
     }
 	wxInitAllImageHandlers();
 
+    // preferences, needed by the telemetry. Deleted by wxApp on exit.
+    wxConfigBase::Set(new wxFileConfig(SOFTWARE_NAME));
+
+    // crash reports and usage statistics (Sentry), according to the preferences
+    Telemetry::Start();
+
 #ifdef __WXDEBUG__
     // debugging string for OSX
     // this is needed for viewing string content with Xcode !!
@@ -36,6 +46,11 @@ bool App::OnInit(){
 	m_Frame->SetSize(50, 50, 800, 600);
 	m_Frame->Show(true);
     return true;
+}
+
+int App::OnExit() {
+    Telemetry::Stop();
+    return wxApp::OnExit();
 }
 
 

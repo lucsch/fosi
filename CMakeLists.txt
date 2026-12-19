@@ -66,6 +66,7 @@ set(SRC_FILES
         src/preference_dlg.cpp
         src/profile_dlg.cpp
         src/profileview_dlg.cpp
+        src/telemetry.cpp
         src/toolbarbitmaps.cpp
         src/update.cpp
         src/core/demutilfns.cpp
@@ -89,6 +90,7 @@ set(HEAD_FILES
         src/preference_dlg.h
         src/profile_dlg.h
         src/profileview_dlg.h
+        src/telemetry.h
         src/toolbarbitmaps.h
         src/update.h
         src/core/demutil.h

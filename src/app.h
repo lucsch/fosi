@@ -22,6 +22,7 @@ class App : public wxApp {
   public:
     App();
 	virtual bool OnInit();
+    virtual int OnExit();
     // virtual void OnFatalException();
 };
 DECLARE_APP(App)

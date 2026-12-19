@@ -11,6 +11,8 @@
 #include <wx/config.h>
 #include <wx/statline.h>
 
+#include "telemetry.h"
+
 
 BEGIN_EVENT_TABLE(PreferenceDlg, wxPropertySheetDialog)
 EVT_BUTTON(wxID_OK, PreferenceDlg::OnSave)
@@ -132,6 +134,11 @@ void PreferenceDlg::_load_settings() {
     m_CheckAtStartup->SetValue(config->ReadBool("CHECK_AT_STARTUP", true));
     m_ProxyInfo->SetValue(config->Read("PROXY_INFO", wxEmptyString));
     config->SetPath("..");
+
+    config->SetPath(Telemetry::CONFIG_SECTION);
+    m_ctrl_check_status->SetValue(config->ReadBool(Telemetry::CONFIG_SEND_USAGE, true));
+    m_ctrl_check_send_crash->SetValue(config->ReadBool(Telemetry::CONFIG_SEND_CRASH, true));
+    config->SetPath("..");
 }
 
 bool PreferenceDlg::_save_settings() {
@@ -152,5 +159,11 @@ bool PreferenceDlg::_save_settings() {
     config->Write("CHECK_AT_STARTUP", m_CheckAtStartup->GetValue());
     config->Write("PROXY_INFO", m_ProxyInfo->GetValue());
     config->SetPath("..");
+
+    config->SetPath(Telemetry::CONFIG_SECTION);
+    config->Write(Telemetry::CONFIG_SEND_USAGE, m_ctrl_check_status->GetValue());
+    config->Write(Telemetry::CONFIG_SEND_CRASH, m_ctrl_check_send_crash->GetValue());
+    config->SetPath("..");
+    config->Flush();
     return true;
 }

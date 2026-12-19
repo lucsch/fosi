@@ -31,6 +31,7 @@
 #include "plint_dlg.h"
 #include "profile_dlg.h"
 #include "profileview_dlg.h"
+#include "telemetry.h"
 #include "toolbarbitmaps.h"
 #include "version.h"
 
@@ -421,6 +422,7 @@ void Frame::OnPreferences(wxCommandEvent& event) {
     int myValue = myPrefDlg.ShowModal();
     if (myValue == wxID_OK) {
         _PreferenceChanged();
+        Telemetry::ApplySettings();
     }
 }
 
@@ -1128,22 +1130,6 @@ void Frame::OnUpdateUIPlaneIntersection(wxUpdateUIEvent& event) {
 
 Frame::Frame(const wxString& title)
     : wxFrame(nullptr, FRAME_WINDOW, title) {
-    // crash logging
-    sentry_options_t* options = sentry_options_new();
-    sentry_options_set_dsn(
-        options, "https://7ef21540a4d44fdd9c50f64b3e36c536@o4504901722177536.ingest.sentry.io/4504901725519872");
-    // This is also the default-path. For further information and recommendations:
-    // https://docs.sentry.io/platforms/native/configuration/options/#database-path
-
-    sentry_options_set_database_path(options, ".sentry-native");
-    wxString my_release_version(SOFTWARE_NAME);
-    my_release_version << "@" << Fosi_MAJOR_VERSION << "." << Fosi_MINOR_VERSION << "." << GIT_NUMBER;
-    sentry_options_set_release(options, my_release_version);
-    # ifndef NDEBUG
-    sentry_options_set_debug(options, 1);
-    # endif
-    sentry_init(options);
-
     // Logging
     wxLog::SetLogLevel(wxLOG_Info);
     wxLog* myDlgLog = new tmLogGuiSeverity(wxLOG_Warning);
@@ -1152,8 +1138,6 @@ Frame::Frame(const wxString& title)
 
     // setlocale(LC_NUMERIC, "C");
 
-    // preferences
-    wxConfigBase::Set(new wxFileConfig(SOFTWARE_NAME));
     m_vrViewerLayerManager = nullptr;
     m_vrDisplay = nullptr;
     m_vrLayerManager = nullptr;
@@ -1217,8 +1201,6 @@ Frame::~Frame() {
     wxDELETE(m_vrLayerManager);
 
     delete wxLog::SetActiveTarget(NULL);
-
-    sentry_close();
 }
 
 void Frame::OnSentrySendMessage(wxCommandEvent& event) {
