@@ -23,7 +23,7 @@ cmake --build --preset conan-release
 - **Sentry CLI v4 (command `sentry`, not the v3 `sentry-cli` syntax) is required at configure time** (`pipx install sentry-cli`); CMake fails with FATAL_ERROR otherwise. A POST_BUILD step runs `sentry debug-files upload --include-sources` on `bin/` (org/project via `SENTRY_ORG`/`SENTRY_PROJECT`). Auth: `sentry auth login` locally, `SENTRY_AUTH_TOKEN` GitHub secret in CI — never put a token in the repo. For a local build without upload: `-DSENTRY_CLI_NAME=/usr/bin/true`.
 - vroomGIS is fetched with `FetchContent` at a pinned commit (`VROOMGIS_GIT_TAG` in `CMakeLists.txt`) and built with `BUILD_VROOMGIS_WITH_CONAN=ON`; bump that hash to update it. Its images are accessed through `vrBitmaps` (`vrbitmaps.h`).
 - `build/version.cmake` generates `version.h` in the build dir from git (`GIT_REV`, `GIT_NUMBER` = commit count is the patch version). Needs a git checkout with history (CI uses `fetch-depth: 0`).
-- Sources are globbed (`src/*.cpp`, `art/*.cpp`) — re-run CMake after adding files.
+- Sources and headers are listed explicitly in `SRC_FILES` / `HEAD_FILES` in `CMakeLists.txt` (no glob): add new files there.
 - CI: `.github/workflows/{linux,osx,windows}-build.yml` (Ubuntu 24.04/gcc 13, macOS 15/apple-clang 17, Windows 2022/msvc 194 — the compilers of the ConanCenter binaries). macOS and Windows build RelWithDebInfo and package with CPack (DMG / ZIP), attached to GitHub releases.
 
 ## Tests

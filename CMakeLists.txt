@@ -52,14 +52,49 @@ if (MSVC)
 endif ()
 
 # SOURCES FILES
-FILE(GLOB_RECURSE SRC_FILES src/*.cpp)
-FILE(GLOB_RECURSE ART_FILES_C art/*.cpp)
-SET(SRC_FILES ${SRC_FILES} ${ART_FILES_C})
-SOURCE_GROUP(source FILES ${SRC_FILES})
-FILE(GLOB_RECURSE HEAD_FILES "src/*.h")
-FILE(GLOB_RECURSE ART_FILES_H art/*.h)
-SET(HEAD_FILES ${HEAD_FILES} ${ART_FILES_H})
-SOURCE_GROUP(header FILES ${HEAD_FILES})
+set(SRC_FILES
+        src/accelerators.cpp
+        src/app.cpp
+        src/createslbl_dlg.cpp
+        src/Excel.cpp
+        src/frameabout.cpp
+        src/framemain.cpp
+        src/plint_dlg.cpp
+        src/plintoperation.cpp
+        src/plinttool.cpp
+        src/plintvieweroverlay.cpp
+        src/preference_dlg.cpp
+        src/profile_dlg.cpp
+        src/profileview_dlg.cpp
+        src/toolbarbitmaps.cpp
+        src/update.cpp
+        src/core/demutilfns.cpp
+        src/core/demutilopts.cpp
+        src/core/wildmagic.cpp
+)
+source_group(source FILES ${SRC_FILES})
+
+set(HEAD_FILES
+        src/accelerators.h
+        src/app.h
+        src/createslbl_dlg.h
+        src/Excel.h
+        src/frameabout.h
+        src/framemain.h
+        src/log.h
+        src/plint_dlg.h
+        src/plintoperation.h
+        src/plinttool.h
+        src/plintvieweroverlay.h
+        src/preference_dlg.h
+        src/profile_dlg.h
+        src/profileview_dlg.h
+        src/toolbarbitmaps.h
+        src/update.h
+        src/core/demutil.h
+        src/core/demutilopts.h
+)
+source_group(header FILES ${HEAD_FILES})
 
 #INCLUDE
 INCLUDE_DIRECTORIES("${PROJECT_SOURCE_DIR}/src/")
@@ -75,6 +110,7 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
         MACOSX_BUNDLE WIN32
         ${ICON_PATH}
         ${SRC_FILES}
+        ${HEAD_FILES}
         src/resource.rc
 )
 

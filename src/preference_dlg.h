@@ -14,16 +14,33 @@
 #include <wx/wx.h>
 #endif
 
+#include <wx/clrpicker.h>
 #include <wx/propdlg.h>
 
 class PreferenceDlg : public wxPropertySheetDialog {
-public:
-    PreferenceDlg(wxWindow * parent);
+  public:
+    PreferenceDlg(wxWindow* parent);
     virtual ~PreferenceDlg();
+
+  private:
+    // "General" page
+    wxChoice* m_UnitChoiceCtrl;
+    wxColourPickerCtrl* m_BackgroundColourCtrl;
+    wxColourPickerCtrl* m_SelectionColourCtrl;
+    wxCheckBox* m_RelativePathCtrl;
+    wxCheckBox* m_BuildOverviewCtrl;
+    // "Updates" page
+    wxCheckBox* m_CheckAtStartup;
+    wxTextCtrl* m_ProxyInfo;
+
+    void _create_controls();
+    wxPanel* _create_general_page(wxWindow* parent);
+    wxPanel* _create_updates_page(wxWindow* parent);
+    void _load_settings();
+    bool _save_settings();
+
+    void OnSave(wxCommandEvent& event);
+
     DECLARE_EVENT_TABLE();
-    
-private:
-    void OnSave(wxCommandEvent & event);
-    
 };
 #endif
