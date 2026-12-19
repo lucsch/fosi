@@ -23,6 +23,7 @@
 // #include "wxhgversion_dlg.h"
 // #include "wxhgversion_core.h"
 #include <sentry.h>
+#include <wx/toolbar.h>
 
 #include "core/demutil.h"
 #include "createslbl_dlg.h"
@@ -248,11 +249,7 @@ void Frame::_CreateMenus() {
 }
 
 void Frame::_CreateToolbar() {
-    long my_toolbar_style = wxTB_DEFAULT_STYLE;
-#ifdef __WXOSX__
-    my_toolbar_style = my_toolbar_style | wxTB_TEXT;
-#endif
-    wxToolBar* my_toolbar = this->CreateToolBar(my_toolbar_style);
+    wxToolBar* my_toolbar = this->CreateToolBar(wxTB_DEFAULT_STYLE);
     wxASSERT(my_toolbar);
 
     // support for dark theme
