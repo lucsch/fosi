@@ -23,7 +23,7 @@ bool Excel::Open(const char* filename)
   file = fopen (filename,"wb");  // important: open binary
   if (file == 0)
   {
-    sprintf(error, "Could not open file \"%.255s\"", filename);
+    snprintf(error, sizeof(error), "Could not open file \"%.255s\"", filename);
     return false;
   }
 

@@ -169,8 +169,10 @@ int demFit( enumMethod method, GDALRasterBand *resZ, GDALRasterBand *oriZ, GDALR
 				switch(method) {
 				case SLBL: {
 					double min4 = dvResZ[row][col];
-					double lowval;
+					double lowval = 0.0;  // unused in normal mode
 					switch( param.deepening ) {
+					case ParFit::normal:
+						break;
 					case ParFit::notDeepening:
 						lowval = mmin4( dvResZ[row-1][col], dvResZ[row+1][col], dvResZ[row][col-1], dvResZ[row][col+1], comp );
 						break;

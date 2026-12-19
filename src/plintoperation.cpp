@@ -179,7 +179,7 @@ bool PlIntOperation::ComputeLineFullResolution (vrCoordinate * coord){
     
     // read row by row the entire DEM
     for (unsigned int height_i = 0 ; height_i < myImgPx.GetHeight() ; height_i++) {
-        double imgdata_size = myImgPx.GetWidth() * GDALGetDataTypeSize(GDT_Float32) / 8;
+        double imgdata_size = myImgPx.GetWidth() * GDALGetDataTypeSizeBytes(GDT_Float32);
         float * imgdata = (float *) CPLMalloc(imgdata_size);
         if(m_MNT->GetDatasetRef()->RasterIO(GF_Read,
                                             0,
@@ -372,7 +372,7 @@ bool PlIntOperation::ComputeLineSmallResolution (vrCoordinate * coord){
     // read row by row
     double myYinc = myImgPxExtractedResult.GetHeight() / myRasterPxSizeY;
     for (unsigned int i = 0 ; i < myRasterPxSizeY; i++) {
-        float * imgdata = (float *) CPLMalloc(myRasterPxSizeX * GDALGetDataTypeSize(GDT_Float32) / 8);
+        float * imgdata = (float *) CPLMalloc(myRasterPxSizeX * GDALGetDataTypeSizeBytes(GDT_Float32));
         if(m_MNT->GetDatasetRef()->RasterIO(GF_Read,
                                             myImgPxExtractedResult.GetLeft(),
                                             myImgPxExtractedResult.GetTop() + ( i * myYinc ),
