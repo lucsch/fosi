@@ -62,8 +62,8 @@ Sheet ReadSheet(const wxString& path) {
     return sheet;
 }
 
-// GeoTIFF of 10 x 5 pixels of 1 m, upper left corner at (0, 5), z = 100 + 10 * column. No 0 m altitude:
-// without NoData, vroomGIS takes 0 as the NoData value (the profile gives -9999 there).
+// GeoTIFF of 10 x 5 pixels of 1 m, upper left corner at (0, 5), z = 10 * column (0 m in the first column:
+// a valid altitude, the raster has no NoData value).
 class ProfileExport : public ::testing::Test {
   protected:
     wxFileName m_dem;
@@ -85,7 +85,7 @@ class ProfileExport : public ::testing::Test {
         std::vector<float> values(10 * 5);
         for (int row = 0; row < 5; row++) {
             for (int col = 0; col < 10; col++) {
-                values[row * 10 + col] = 100.f + 10.f * col;
+                values[row * 10 + col] = 10.f * col;
             }
         }
         ASSERT_EQ(ds->GetRasterBand(1)->RasterIO(GF_Write, 0, 0, 10, 5, values.data(), 10, 5, GDT_Float32, 0, 0),
@@ -103,9 +103,8 @@ class ProfileExport : public ::testing::Test {
 
 TEST_F(ProfileExport, WritesDistanceXYZ) {
     OGRLineString line;
-    // points in the left quarter of the pixels: see DISABLED_ReadsThePixelUnderThePoint
-    line.addPoint(0.25, 2.5);
-    line.addPoint(8.25, 2.5);
+    line.addPoint(0.5, 2.5);
+    line.addPoint(8.5, 2.5);
     ASSERT_TRUE(ProfileOperation::ExportProfiles(&line, {&m_layer}, m_xls));
 
     Sheet sheet = ReadSheet(m_xls);
@@ -116,39 +115,38 @@ TEST_F(ProfileExport, WritesDistanceXYZ) {
     EXPECT_EQ(Text(sheet, 1, 2), "Y");
     EXPECT_EQ(Text(sheet, 1, 3), "Z");
 
-    // 8 m with pixels of 1 m: 9 points, one per pixel
+    // 8 m with pixels of 1 m: 9 points, one per pixel centre
     EXPECT_EQ(sheet.numbers.size(), 9u * 4u);
     for (int i = 0; i < 9; i++) {
         EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 0), i) << "point " << i;
-        EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 1), 0.25 + i) << "point " << i;
+        EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 1), 0.5 + i) << "point " << i;
         EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 2), 2.5) << "point " << i;
-        EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 3), 100.0 + 10.0 * i) << "point " << i;
+        EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 3), 10.0 * i) << "point " << i;
     }
 }
 
 TEST_F(ProfileExport, OneGroupOfColumnsPerRaster) {
     // a missing raster keeps its 4 columns empty, the next raster goes to columns 4 to 7
     OGRLineString line;
-    line.addPoint(1.25, 0.5);
-    line.addPoint(1.25, 4.5);
+    line.addPoint(1.5, 0.5);
+    line.addPoint(1.5, 4.5);
     ASSERT_TRUE(ProfileOperation::ExportProfiles(&line, {nullptr, &m_layer}, m_xls));
 
     Sheet sheet = ReadSheet(m_xls);
     EXPECT_EQ(Text(sheet, 0, 0), "");
     EXPECT_EQ(Text(sheet, 1, 4), "DISTANCE");
-    // vertical line in column 1: constant z = 110, y going up
+    // vertical line in column 1: constant z = 10, y going up
     EXPECT_EQ(sheet.numbers.size(), 5u * 4u);
     for (int i = 0; i < 5; i++) {
         EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 4), i);
         EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 6), 0.5 + i);
-        EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 7), 110.0);
+        EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 7), 10.0);
     }
 }
 
-// vroomGIS (vrLayerRasterGDAL::GetPixelValue) rounds the pixel coordinates instead of truncating them: a point
-// in the right half of a pixel reads the next pixel (x = 0.75 gives column 1, z = 110). Enable once fixed in
-// vroomGIS.
-TEST_F(ProfileExport, DISABLED_ReadsThePixelUnderThePoint) {
+// The pixel containing the point is read, even in its right half (vroomGIS rounded the pixel coordinates
+// before 774c3bd and read the next pixel).
+TEST_F(ProfileExport, ReadsThePixelUnderThePoint) {
     OGRLineString line;
     line.addPoint(0.75, 2.5);
     line.addPoint(8.75, 2.5);
@@ -156,7 +154,7 @@ TEST_F(ProfileExport, DISABLED_ReadsThePixelUnderThePoint) {
 
     Sheet sheet = ReadSheet(m_xls);
     for (int i = 0; i < 9; i++) {
-        EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 3), 100.0 + 10.0 * i) << "point " << i;
+        EXPECT_DOUBLE_EQ(Number(sheet, 2 + i, 3), 10.0 * i) << "point " << i;
     }
 }
 

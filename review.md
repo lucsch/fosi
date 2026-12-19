@@ -23,10 +23,10 @@ Les points marqués « probable » n'ont pas été vérifiés dans l'application
 - [x] **SLBL plus rapide** : échange de tampons et boucle parallèle (OpenMP), résultat identique. Environ 6 à 7 fois plus rapide sur un M1 Max (voir la réponse détaillée).
 - [x] **Tests** : NoData, annulation, résultat de référence du SLBL, centres des pixels, `ProfileOperation` (déplacée dans `profileoperation.cpp/.h`, son `DoExport` commenté a été supprimé).
 
-## Bugs trouvés dans vroomGIS (à corriger dans vroomGIS)
+## Bugs trouvés dans vroomGIS (corrigés dans vroomGIS `774c3bd`)
 
-- [ ] **`vrLayerRasterGDAL::GetPixelValue` arrondit au lieu de tronquer** (`wxRound` au lieu de `floor`) : un point dans la moitié droite ou basse d'un pixel lit le pixel voisin. Les profils sont décalés d'un demi-pixel. Test désactivé : `ProfileExport.DISABLED_ReadsThePixelUnderThePoint`.
-- [ ] **Altitude 0 traitée comme NoData** : sans valeur NoData déclarée, `m_oneBandNoData` vaut 0, donc une altitude de 0 m donne -9999 dans les profils.
+- [x] **`vrLayerRasterGDAL::GetPixelValue` arrondit au lieu de tronquer** (`wxRound` au lieu de `floor`) : un point dans la moitié droite ou basse d'un pixel lit le pixel voisin. Les profils sont décalés d'un demi-pixel. Test : `ProfileExport.ReadsThePixelUnderThePoint`.
+- [x] **Altitude 0 traitée comme NoData** : sans valeur NoData déclarée, `m_oneBandNoData` vaut 0, donc une altitude de 0 m donne -9999 dans les profils.
 
 ## 1. Bugs visibles par l'utilisateur
 

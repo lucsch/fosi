@@ -40,7 +40,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_BINARY_DIR}/bin>)
 
 ##### VROOMGIS
 include(FetchContent)
-set(VROOMGIS_GIT_TAG 77b823fc6311c50956c2de949ef0351f6caf3f0c)
+set(VROOMGIS_GIT_TAG 774c3bd063053752a8d97097c839f1ec63685bd0)
 FetchContent_Declare(
         vroomgis
         GIT_REPOSITORY https://github.com/terranum-ch/vroomgis.git
