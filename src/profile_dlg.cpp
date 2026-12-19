@@ -51,6 +51,10 @@ void Profile_DLG::OnUpdateUITBtnOk( wxUpdateUIEvent& event ){
 
 bool Profile_DLG::TransferDataFromWindow(){
     m_OutFile = m_TextFilePickerCtrl->GetFileName();
+    // the export format comes from the extension: XLSX unless CSV is asked
+    if (!m_OutFile.GetExt().IsSameAs("csv", false) && !m_OutFile.GetExt().IsSameAs("xlsx", false)) {
+        m_OutFile.SetFullName(m_OutFile.GetFullName() + ".xlsx");
+    }
     m_SelectedRasterNames.Clear();
     
     wxArrayInt mySelectedIndex;
@@ -83,7 +87,7 @@ void Profile_DLG::_CreateControls(){
 	wxStaticBoxSizer* sbSizer13;
 	sbSizer13 = new wxStaticBoxSizer( new wxStaticBox( this, wxID_ANY, _("Output") ), wxVERTICAL );
 	
-	m_TextFilePickerCtrl = new wxFilePickerCtrl( this, wxID_ANY, wxEmptyString, _("Select a file"), _("Excel files (*.xls)|*.xls"), wxDefaultPosition, wxSize( -1,-1 ), wxFLP_OVERWRITE_PROMPT|wxFLP_SAVE|wxFLP_USE_TEXTCTRL );
+	m_TextFilePickerCtrl = new wxFilePickerCtrl( this, wxID_ANY, wxEmptyString, _("Select a file"), _("Excel files (*.xlsx)|*.xlsx|CSV files (*.csv)|*.csv"), wxDefaultPosition, wxSize( -1,-1 ), wxFLP_OVERWRITE_PROMPT|wxFLP_SAVE|wxFLP_USE_TEXTCTRL );
 	sbSizer13->Add( m_TextFilePickerCtrl, 1, wxALL|wxEXPAND, 5 );
 	
 	bSizer8->Add( sbSizer13, 0, wxEXPAND|wxALL, 5 );

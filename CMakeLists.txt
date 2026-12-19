@@ -10,7 +10,7 @@ set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/build ${CMAKE_MODULE_PATH})
 
 # using git version
 set(${PROJECT_NAME}_MAJOR_VERSION "1")
-set(${PROJECT_NAME}_MINOR_VERSION "0")
+set(${PROJECT_NAME}_MINOR_VERSION "1")
 include(version)
 
 # defining cmake version for installer mainly
@@ -64,7 +64,6 @@ set(SRC_FILES
         src/accelerators.cpp
         src/app.cpp
         src/createslbl_dlg.cpp
-        src/Excel.cpp
         src/frameabout.cpp
         src/framemain.cpp
         src/plint_dlg.cpp
@@ -88,7 +87,6 @@ set(HEAD_FILES
         src/accelerators.h
         src/app.h
         src/createslbl_dlg.h
-        src/Excel.h
         src/frameabout.h
         src/framemain.h
         src/log.h

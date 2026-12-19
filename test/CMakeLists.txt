@@ -5,10 +5,8 @@ find_package(GTest CONFIG REQUIRED)
 add_executable(FosiTests
         test_main.cpp
         test_demfit.cpp
-        test_excel.cpp
         test_plintoperation.cpp
         test_profileoperation.cpp
-        ${PROJECT_SOURCE_DIR}/src/Excel.cpp
         ${PROJECT_SOURCE_DIR}/src/plintoperation.cpp
         ${PROJECT_SOURCE_DIR}/src/profileoperation.cpp
         ${PROJECT_SOURCE_DIR}/src/core/demutilfns.cpp

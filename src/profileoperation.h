@@ -22,7 +22,7 @@ class vrLayerRasterGDAL;
 class vrViewerLayerManager;
 class vrViewerTOC;
 
-/// Profiles of a line on rasters, exported to an Excel file
+/// Profiles of a line on rasters, exported to an XLSX or CSV file
 class ProfileOperation {
   public:
     ProfileOperation(vrViewerLayerManager* viewermanager, vrLayerManager* layermanager);
@@ -34,9 +34,12 @@ class ProfileOperation {
     /// Export the profiles of the displayed rasters named rasternames (full paths)
     bool DoExportText(OGRGeometry* profile, const wxArrayString& rasternames, const wxFileName& destination);
 
-    /// Export the profile of a 2 vertex line on each raster into an Excel file. Four columns per raster:
-    /// row 0 holds the raster file name, row 1 "DISTANCE | X | Y | Z", then one row per point. A raster whose
-    /// profile fails is logged and its columns stay empty.
+    /// Export the profile of a 2 vertex line on each raster. The format comes from the extension of destination:
+    /// - ".csv": UTF-8 text with a BOM, ";" separated, a header "RASTER;DISTANCE;X;Y;Z" then one row per point
+    ///   of each raster;
+    /// - otherwise XLSX: one sheet per raster, named after the raster file (made valid and unique for Excel),
+    ///   with the columns DISTANCE, X, Y, Z.
+    /// NULL rasters are skipped. A raster whose profile fails is logged and has no rows (an empty sheet in XLSX).
     static bool ExportProfiles(OGRGeometry* profile, const std::vector<vrLayerRasterGDAL*>& rasters,
                                const wxFileName& destination);
 
