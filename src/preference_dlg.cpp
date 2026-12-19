@@ -9,6 +9,8 @@
 
 #include <wx/bookctrl.h>
 #include <wx/config.h>
+#include <wx/statline.h>
+
 
 BEGIN_EVENT_TABLE(PreferenceDlg, wxPropertySheetDialog)
 EVT_BUTTON(wxID_OK, PreferenceDlg::OnSave)
@@ -31,6 +33,7 @@ void PreferenceDlg::_create_controls() {
     wxASSERT(notebook);
     notebook->AddPage(_create_general_page(notebook), _("General"), true);
     notebook->AddPage(_create_updates_page(notebook), _("Updates"));
+    notebook->AddPage(_create_telemetry_page(notebook), _("Telemetry"));
 
     CreateButtons();
     LayoutDialog();
@@ -87,6 +90,29 @@ wxPanel* PreferenceDlg::_create_updates_page(wxWindow* parent) {
     sizer->Add(new wxStaticText(panel, wxID_ANY, _("Please use the following form: myproxy.com:8080")), 0, wxALL, 5);
 
     panel->SetSizer(sizer);
+    return panel;
+}
+
+wxPanel* PreferenceDlg::_create_telemetry_page(wxWindow* parent) {
+    wxPanel* panel = new wxPanel( parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL );
+	wxBoxSizer* bSizer4;
+	bSizer4 = new wxBoxSizer( wxVERTICAL );
+
+	m_ctrl_check_status = new wxCheckBox( panel, wxID_ANY, _("Send anonymous usage statistics"), wxDefaultPosition, wxDefaultSize, 0 );
+	m_ctrl_check_status->SetValue(true);
+	bSizer4->Add( m_ctrl_check_status, 0, wxALL|wxEXPAND, 5 );
+
+	m_ctrl_check_send_crash = new wxCheckBox( panel, wxID_ANY, _("Send crash reports anonymously "), wxDefaultPosition, wxDefaultSize, 0 );
+	m_ctrl_check_send_crash->SetValue(true);
+	bSizer4->Add( m_ctrl_check_send_crash, 0, wxALL, 5 );
+
+	auto m_staticline2 = new wxStaticLine( panel, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_HORIZONTAL );
+	bSizer4->Add( m_staticline2, 0, wxEXPAND | wxALL, 5 );
+
+	auto *m_textCtrl2 = new wxTextCtrl( panel, wxID_ANY, _("Telemetry is completely anonymous, used strictly to improve the app, and never shared with third parties."), wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE|wxTE_READONLY );
+	bSizer4->Add( m_textCtrl2, 1, wxALL|wxEXPAND, 5 );
+
+	panel->SetSizer( bSizer4 );
     return panel;
 }
 

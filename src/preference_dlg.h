@@ -32,10 +32,14 @@ class PreferenceDlg : public wxPropertySheetDialog {
     // "Updates" page
     wxCheckBox* m_CheckAtStartup;
     wxTextCtrl* m_ProxyInfo;
+    // "Telemetry" page
+    wxCheckBox* m_ctrl_check_status;
+    wxCheckBox* m_ctrl_check_send_crash;
 
     void _create_controls();
     wxPanel* _create_general_page(wxWindow* parent);
     wxPanel* _create_updates_page(wxWindow* parent);
+    wxPanel* _create_telemetry_page(wxWindow* parent);
     void _load_settings();
     bool _save_settings();
 
