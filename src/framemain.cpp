@@ -233,8 +233,10 @@ void Frame::_CreateMenus() {
     m_menu3->Append(new wxMenuItem(m_menu3, MENU_WEBSITE, _("Website"), wxEmptyString, wxITEM_NORMAL));
     m_menu3->AppendSeparator();
     // m_menu3->Append(new wxMenuItem(m_menu3, MENU_CHECK_UPDATE, _("Check for updates"), wxEmptyString, wxITEM_NORMAL));
+    #ifndef NDEBUG
     m_menu3->Append(new wxMenuItem(m_menu3, MENU_SENTRY_SEND_MESSAGE, _("Send telemetry message!"), wxEmptyString, wxITEM_NORMAL));
     m_menu3->Append(new wxMenuItem(m_menu3, MENU_SENTRY_SEND_CRASH, _("Generate a crash"), wxEmptyString, wxITEM_NORMAL));
+    #endif
     m_menubar1->Append(m_menu3, _("Help"));
     this->SetMenuBar(m_menubar1);
 
@@ -1137,7 +1139,9 @@ Frame::Frame(const wxString& title)
     wxString my_release_version(SOFTWARE_NAME);
     my_release_version << "@" << Fosi_MAJOR_VERSION << "." << Fosi_MINOR_VERSION << "." << GIT_NUMBER;
     sentry_options_set_release(options, my_release_version);
+    # ifndef NDEBUG
     sentry_options_set_debug(options, 1);
+    # endif
     sentry_init(options);
 
     // Logging
