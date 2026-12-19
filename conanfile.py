@@ -34,6 +34,11 @@ class Fosi(ConanFile):
         # sources with --build=missing.
         self.requires("sentry-native/0.16.8")
 
+        # OpenMP runtime for the parallel SLBL loop (src/core/demutilfns.cpp): apple-clang has none,
+        # gcc (libgomp) and MSVC (vcomp) provide their own.
+        if self.settings.compiler == "apple-clang":
+            self.requires("llvm-openmp/20.1.6")
+
     def build_requirements(self):
         # Unit tests (test/, CMake option FOSI_BUILD_TESTS). 1.16 is the last version
         # supporting C++14, the default cppstd that "conan profile detect" sets for MSVC.

@@ -132,8 +132,17 @@ vrLayerRaster * CreateSLBL_DLG::GetMaskRaster (){
     wxLogMessage(_("Temporary mask file: %s"), myTempRasterName.GetFullPath());
     
     GDALDriver *myDriver = GetGDALDriverManager()->GetDriverByName("GTiff");
+    if (myDriver == NULL) {
+        wxLogError(_("GTiff driver not available!"));
+        return NULL;
+    }
     GDALDataset * myDataSetMask = myDriver->Create( myTempRasterName.GetFullPath().mb_str(wxConvUTF8), myInputRasterSize.GetWidth(), myInputRasterSize.GetHeight(), 1, GDT_Byte, NULL );
+    if (myDataSetMask == NULL) {
+        wxLogError(_("Unable to create the mask: %s"), myTempRasterName.GetFullPath());
+        return NULL;
+    }
     myDataSetMask->SetGeoTransform( myGeoTransform );
+    myDataSetMask->SetSpatialRef(myInputRaster->GetDatasetRef()->GetSpatialRef());
 	myDataSetMask->GetRasterBand(1)->Fill(255);
     int bandlist[] = {1};
     double burnvalue = 0;
@@ -167,10 +176,23 @@ vrLayerRaster * CreateSLBL_DLG::GetOutputRaster(){
     
     vrDrivers myvrDriver;
     vrDRIVERS_TYPE myType = myvrDriver.GetType(myOutputName.GetExt());
-    GDALDriver *myDriver = GetGDALDriverManager()->GetDriverByName(vrDRIVERS_GDAL_NAMES[myType].mb_str(wxConvUTF8));
+    GDALDriver *myDriver = NULL;
+    if (myType != vrDRIVER_UNKNOWN) {
+        myDriver = GetGDALDriverManager()->GetDriverByName(vrDRIVERS_GDAL_NAMES[myType].mb_str(wxConvUTF8));
+    }
+    if (myDriver == NULL) {
+        wxLogError(_("Unsupported output format: %s"), myOutputName.GetFullName());
+        return NULL;
+    }
     
     GDALDataset * myDataSet = myDriver->Create( myOutputName.GetFullPath().mb_str(wxConvUTF8), myInputRasterSize.GetWidth(), myInputRasterSize.GetHeight(), 1, GDT_Float32, NULL );
+    if (myDataSet == NULL) {
+        wxLogError(_("Unable to create: %s"), myOutputName.GetFullPath());
+        return NULL;
+    }
     myDataSet->SetGeoTransform( myGeoTransform );
+    // same coordinate system as the DEM (the NoData value is set by demFit)
+    myDataSet->SetSpatialRef(myInputRaster->GetDatasetRef()->GetSpatialRef());
     GDALClose( myDataSet );
     
     m_LayerManager->Open(myOutputName, true);

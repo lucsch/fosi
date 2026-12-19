@@ -30,6 +30,7 @@
 #include "frameabout.h"
 #include "plint_dlg.h"
 #include "profile_dlg.h"
+#include "profileoperation.h"
 #include "profileview_dlg.h"
 #include "telemetry.h"
 #include "toolbarbitmaps.h"
@@ -692,6 +693,14 @@ void Frame::OnCreateSLBL(wxCommandEvent& event) {
     wxLogMessage(_("Creating SLBL, returns: %d"), myRetVal);
     wxDELETE(myProgressDlg);
 
+    if (myRetVal == DEMFIT_CANCELLED) {
+        // nothing was written: remove the empty output raster
+        wxFileName myRasterOutName(myRasterOut->GetFileName());
+        m_vrLayerManager->Close(myRasterOut);
+        m_vrLayerManager->Erase(myRasterOutName);
+        wxLogMessage(_("SLBL cancelled"));
+    }
+
     // remove temporary maks raster if needed
     if (myRasterMask != NULL) {
         wxFileName myRasterMaskName(myRasterMask->GetFileName());
@@ -704,7 +713,7 @@ void Frame::OnCreateSLBL(wxCommandEvent& event) {
         }
     }
 
-    if (myDlg.DoAddResultToDisplay() == true) {
+    if (myRetVal != DEMFIT_CANCELLED && myDlg.DoAddResultToDisplay() == true) {
         AddLayer(myRasterOut->GetFileName());
     }
 }

@@ -92,3 +92,27 @@ TEST_F(PlaneInfo, ClearPoints) {
     EXPECT_TRUE(m_op.ClearPoints());
     EXPECT_FALSE(m_op.GetPlaneInfo(dip, direction));
 }
+
+// --- Pixel centres (bug 7) ---
+// Plane z = x (x - z = 0), DEM at z = 1, pixels of 1 x 1 m starting at x = 0: the centres are at x = 0.5,
+// 1.5, 2.5 so the first pixel is under the plane and the others above. With the upper left corners
+// (x = 0, 1, 2) the second pixel was found on the plane.
+TEST(PlaneClassify, UsesPixelCentresInX) {
+    const double plane[4] = {1.0, 0.0, -1.0, 0.0};
+    const double geotransform[6] = {0.0, 1.0, 0.0, 0.0, 0.0, -1.0};
+    float values[3] = {1.f, 1.f, 1.f};
+    PlIntOperation::ClassifyRow(plane, geotransform, 0, values, 3);
+    EXPECT_FLOAT_EQ(values[0], -1.f);
+    EXPECT_FLOAT_EQ(values[1], 1.f);
+    EXPECT_FLOAT_EQ(values[2], 1.f);
+}
+
+TEST(PlaneClassify, UsesPixelCentresInY) {
+    // plane z = y, origin y = 2 with pixels of -1 m: row 1 has its centre at y = 0.5, its corner at y = 1
+    const double plane[4] = {0.0, 1.0, -1.0, 0.0};
+    const double geotransform[6] = {100.0, 1.0, 0.0, 2.0, 0.0, -1.0};
+    float values[2] = {1.f, 0.5f};
+    PlIntOperation::ClassifyRow(plane, geotransform, 1, values, 2);
+    EXPECT_FLOAT_EQ(values[0], -1.f);  // 0.5 - 1 < 0
+    EXPECT_FLOAT_EQ(values[1], 0.f);   // on the plane
+}

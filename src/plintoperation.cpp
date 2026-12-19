@@ -139,8 +139,6 @@ bool PlIntOperation::GetPlaneInfo(double & dip, double & direction) {
 
 
 bool PlIntOperation::ComputeLineFullResolution (vrCoordinate * coord){
-    vrRealRect myImgReal;
-    m_MNT->GetExtent(myImgReal);
     wxSize myImgPx = m_MNT->GetPixelSize();
     
     /////////////////////////////
@@ -190,6 +188,7 @@ bool PlIntOperation::ComputeLineFullResolution (vrCoordinate * coord){
     double c = 0;
     double d = 0;
     _ComputeABCD(a, b, c, d);
+    const double myPlane[4] = {a, b, c, d};
     
     // read row by row the entire DEM
     std::vector<float> rowdata(myImgPx.GetWidth());
@@ -211,15 +210,7 @@ bool PlIntOperation::ComputeLineFullResolution (vrCoordinate * coord){
         }
         
         // compute under / above plane
-        for (int width_i = 0; width_i < myImgPx.GetWidth() ; width_i++) {
-            OGRPoint myPt;
-            myPt.setX( myImgReal.GetLeft() + ( width_i * m_MNT->GetPixelWidth() ) );
-            myPt.setY( myImgReal.GetTop() + ( height_i * m_MNT->GetPixelHeight() ) );
-            
-            float myzValue = * (imgdata + width_i);
-            myPt.setZ( myzValue );
-            * (imgdata + width_i) = _IsUnderOrAbovePlane(a, b, c, d, &myPt);
-        }
+        ClassifyRow(myPlane, myGeoTransform, height_i, imgdata, myImgPx.GetWidth());
         
         if(GDALDatasetRasterIO (hOutDS,
                                 GF_Write,
@@ -575,6 +566,21 @@ void PlIntOperation::_ComputeABCD (double & a, double & b, double & c, double & 
         b = -1.0 * b;
         c = -1.0 * c;
         d = -1.0 * d;
+    }
+}
+
+
+
+void PlIntOperation::ClassifyRow(const double plane[4], const double geotransform[6], int row, float * values, int width){
+    OGRPoint myPt;
+    for (int col = 0; col < width; col++) {
+        // centre of the pixel, not its upper left corner
+        const double px = col + 0.5;
+        const double py = row + 0.5;
+        myPt.setX(geotransform[0] + px * geotransform[1] + py * geotransform[2]);
+        myPt.setY(geotransform[3] + px * geotransform[4] + py * geotransform[5]);
+        myPt.setZ(values[col]);
+        values[col] = _IsUnderOrAbovePlane(plane[0], plane[1], plane[2], plane[3], &myPt);
     }
 }
 

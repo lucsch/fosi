@@ -7,13 +7,18 @@ add_executable(FosiTests
         test_demfit.cpp
         test_excel.cpp
         test_plintoperation.cpp
+        test_profileoperation.cpp
         ${PROJECT_SOURCE_DIR}/src/Excel.cpp
         ${PROJECT_SOURCE_DIR}/src/plintoperation.cpp
+        ${PROJECT_SOURCE_DIR}/src/profileoperation.cpp
         ${PROJECT_SOURCE_DIR}/src/core/demutilfns.cpp
         ${PROJECT_SOURCE_DIR}/src/core/wildmagic.cpp
 )
 target_include_directories(FosiTests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(FosiTests PRIVATE vroomgis wxWidgets::wxWidgets GDAL::GDAL GTest::gtest)
+if (TARGET OpenMP::OpenMP_CXX)
+    target_link_libraries(FosiTests PRIVATE OpenMP::OpenMP_CXX)
+endif ()
 
 # Outside of bin: bin is packaged and its debug files are uploaded to Sentry.
 # The generator expression avoids the per-configuration sub-folder of Visual Studio.

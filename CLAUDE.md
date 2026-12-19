@@ -28,7 +28,7 @@ cmake --build --preset conan-release
 
 ## Tests
 
-GoogleTest (`gtest/1.16.0`, a Conan `test_requires`; 1.16 is the last version accepting the C++14 that MSVC profiles default to). `test/` builds `FosiTests` (option `FOSI_BUILD_TESTS`, ON by default) into `cmake-build-<type>/test`, not `bin` (packaged, uploaded to Sentry). It recompiles the UI-free sources (`plintoperation.cpp`, `Excel.cpp`, `core/*.cpp`) instead of linking the app; a new tested source must be added to `test/CMakeLists.txt`. `test_main.cpp` initialises wxWidgets base (`wxInitializer`) and GDAL (`GDALAllRegister`, DEMs are built with the `MEM` driver). Run with `ctest --preset conan-<type> --output-on-failure` (also run in the 3 CI workflows).
+GoogleTest (`gtest/1.16.0`, a Conan `test_requires`; 1.16 is the last version accepting the C++14 that MSVC profiles default to). `test/` builds `FosiTests` (option `FOSI_BUILD_TESTS`, ON by default) into `cmake-build-<type>/test`, not `bin` (packaged, uploaded to Sentry). It recompiles the UI-free sources (`plintoperation.cpp`, `profileoperation.cpp`, `Excel.cpp`, `core/*.cpp`) instead of linking the app; a new tested source must be added to `test/CMakeLists.txt`. `test_main.cpp` initialises wxWidgets base (`wxInitializer`) and GDAL (`GDALAllRegister`, DEMs are built with the `MEM` driver). Run with `ctest --preset conan-<type> --output-on-failure` (also run in the 3 CI workflows).
 
 ## Formatting
 
@@ -41,9 +41,9 @@ GoogleTest (`gtest/1.16.0`, a Conan `test_requires`; 1.16 is the last version ac
 - `framemain.cpp/.h` — `Frame` is the hub: initializes logging in its constructor, builds menus/toolbar, owns the vroomGIS objects (`vrLayerManager`, `vrViewerLayerManager`, `vrViewerDisplay`, `vrViewerTOCTree`, `vrShapeEditor`), and dispatches everything via a static wx `EVT_*` event table. Map tool actions come back as vroomGIS events (`vrEVT_TOOL_ZOOM`, `vrEVT_TOOL_EDIT`, …). Menu IDs are constants at the top of `framemain.h`.
 - Feature dialogs are opened from `Frame` and receive the layer/viewer managers:
   - **Plane intersection**: `plint_dlg` (UI, non-modal, found by `PLINT_DIALOG_NAME`) → `PlIntOperation` (geometry: plane fit from 3 points on a DEM, intersection lines) + `PlIntViewerOverlay` (drawing on the display, registered by `PLINT_OVERLAY_NAME`) + `PlIntToolEdit` (a `vrDisplayTool` handling mouse clicks).
-  - **Profiles**: `profile_dlg` (`ProfileOperation`, exports through `Excel`), `profileview_dlg`.
+  - **Profiles**: `profile_dlg` (UI), `profileoperation` (`ProfileOperation`; `ExportProfiles` writes the Excel file from raster layers, testable without UI), `profileview_dlg`.
   - **SLBL**: `createslbl_dlg`.
-- `src/core/` — standalone GDAL-based DEM algorithms (`demFit`, plane fitting, masks; `wildmagic.cpp` math), C-style code independent of wx UI.
+- `src/core/` — standalone GDAL-based DEM algorithms (`demFit`, plane fitting, masks; `wildmagic.cpp` math), C-style code independent of wx UI. `demFit` is a Jacobi scheme: two buffers swapped after each iteration, rows computed in parallel with OpenMP (`find_package(OpenMP)`, optional; `llvm-openmp` from Conan with apple-clang, static) — the result must not depend on the thread count (`DemFitSLBL.ResultOfAKnownSurface`). NoData pixels and their neighbours stay fixed. Cancellation returns `DEMFIT_CANCELLED` without writing. Benchmark: `FosiTests --gtest_also_run_disabled_tests --gtest_filter='*Benchmark*'` (`FOSI_BENCH_SIZE`, `OMP_NUM_THREADS`), use a Release build. Some files there use CRLF line endings: keep them.
 - `update.cpp` — web update check (`WebUpdateThread`, info bar).
 - `resources/*.fbp` — wxFormBuilder projects that were the origin of some dialog layouts; generated code was copied by hand into the `_CreateControls()` methods, so edit the C++ directly.
 - `art/` — icons and toolbar SVGs; `build/cpack_installer.cmake` — CPack installers; `build/custominfo.plist` — macOS bundle plist.

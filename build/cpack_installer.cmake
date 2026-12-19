@@ -40,6 +40,8 @@ if (WIN32)
     install(FILES build/set-env.bat DESTINATION .)
 
     # install Microsoft Visual Studio librairies (MSVCP140.DLL, etc.)
+    # also the OpenMP runtime of MSVC (vcomp140.dll), used by the SLBL
+    set(CMAKE_INSTALL_OPENMP_LIBRARIES TRUE)
     include(InstallRequiredSystemLibraries)
     INSTALL(FILES ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION bin)
 endif (WIN32)

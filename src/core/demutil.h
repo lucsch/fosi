@@ -12,6 +12,9 @@
 #include "demutilopts.h"
 
 static const double dTolerance = 1e-8; //1e-3
+
+/// Returned by demFit() when cancelled (ParFit::reportProgressDlg or ParFit::reportProgress): nothing is written.
+const int DEMFIT_CANCELLED = -1;
 bool HeightPlaneFit3 (int numPoints, const double points[][3], double& a,
     double& b, double& c);
 
@@ -44,6 +47,14 @@ public:
 		memcpy( d, o.d, sizeof(T)*nRows*nCols );
 		return *this;
 	}
+	/// Exchange the data of two arrays of the same dimensions (no copy)
+	void swap( DynArray& o ) {
+		T *tmp = d;
+		d = o.d;
+		o.d = tmp;
+	}
+	DynArray( const DynArray& ) = delete;
+	DynArray &operator=( const DynArray& ) = delete;
 	T *operator[](int r) {
 		return d + nCols * r;
 	}

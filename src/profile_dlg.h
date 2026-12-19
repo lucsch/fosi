@@ -75,28 +75,4 @@ public:
     virtual bool TransferDataFromWindow();    
 };
 
-
-
-class OGRGeometry;
-class vrViewerTOC;
-class ProfileOperation {
-private:
-    vrViewerLayerManager * m_ViewerManager;
-    vrLayerManager * m_LayerManager;
-
-    
-public:
-    ProfileOperation (vrViewerLayerManager * viewermanager, vrLayerManager * layermanager);
-    ~ProfileOperation ();
-    bool DoExport();
-    
-    bool GetListRasters(wxArrayString & fullnames, wxArrayString & displayname);
-    OGRGeometry * GetSelectedProfileGeometry (vrViewerTOC * toc);
-    
-    bool DoExportText (OGRGeometry * profile, const wxArrayString & rasternames, const wxFileName & destination);
-};
-
-
-
-
 #endif

@@ -25,6 +25,14 @@ find_package(GDAL CONFIG REQUIRED)
 find_package(geos CONFIG REQUIRED)
 find_package(CURL CONFIG REQUIRED)
 find_package(sentry CONFIG REQUIRED)
+# OpenMP: parallel SLBL loop (src/core/demutilfns.cpp). Runtime from Conan with apple-clang (llvm-openmp,
+# static), from the compiler elsewhere (libgomp, vcomp). Without it the loop runs sequentially.
+find_package(OpenMP)
+if (TARGET OpenMP::OpenMP_CXX)
+    message(STATUS "OpenMP: parallel SLBL enabled")
+else ()
+    message(WARNING "OpenMP not found: the SLBL computation runs on a single core")
+endif ()
 
 # executables, PROJ / GDAL data and crashpad_handler (copied by conanfile.py) go to bin.
 # The generator expression avoids the per-configuration sub-folder of Visual Studio.
@@ -65,6 +73,7 @@ set(SRC_FILES
         src/plintvieweroverlay.cpp
         src/preference_dlg.cpp
         src/profile_dlg.cpp
+        src/profileoperation.cpp
         src/profileview_dlg.cpp
         src/telemetry.cpp
         src/toolbarbitmaps.cpp
@@ -89,6 +98,7 @@ set(HEAD_FILES
         src/plintvieweroverlay.h
         src/preference_dlg.h
         src/profile_dlg.h
+        src/profileoperation.h
         src/profileview_dlg.h
         src/telemetry.h
         src/toolbarbitmaps.h
@@ -118,6 +128,9 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
 
 target_link_libraries(${CMAKE_PROJECT_NAME}
         vroomgis wxWidgets::wxWidgets GDAL::GDAL GEOS::geos_c CURL::libcurl sentry::sentry)
+if (TARGET OpenMP::OpenMP_CXX)
+    target_link_libraries(${CMAKE_PROJECT_NAME} OpenMP::OpenMP_CXX)
+endif ()
 
 # Copy plist to ToolMap (should be after add executable!
 configure_file(build/custominfo.plist ${CMAKE_BINARY_DIR}/custominfo.plist)

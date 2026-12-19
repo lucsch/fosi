@@ -1,4 +1,9 @@
 #include "demutil.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <limits>
 #include "tmpercent.h"
 #include <ogrsf_frmts.h>
 
@@ -25,7 +30,7 @@ void saveResDiffs( int nX, int nY, DynArray<MEMARRAYTYPE> &dvResZ, const DynArra
 
 	//double nodata = -1.7976931348623e+308;
 	//double nodata = std::numeric_limits<double>::min();
-	double nodata = std::numeric_limits<float>::min();
+	double nodata = std::numeric_limits<float>::lowest();
 
 	if( resDiffs || resDO ) {
 		for( int row = 0; row < nY; row++ )
@@ -122,6 +127,45 @@ bool compGT( MEMARRAYTYPE a, MEMARRAYTYPE b ) {
 
 
 
+namespace {
+
+/// True if v is the NoData value of the DEM (NaN included)
+inline bool isNoData( MEMARRAYTYPE v, bool hasNoData, MEMARRAYTYPE noData ) {
+	if( !hasNoData )
+		return false;
+	if( std::isnan(noData) )
+		return std::isnan(v);
+	return v == noData;
+}
+
+/// Pixels that keep their original value: borders, user mask (fixed != 0), NoData pixels and pixels within
+/// radius pixels of a NoData pixel (they would otherwise use the NoData value as a neighbour).
+void buildFixedMask( DynArray<unsigned char> &dvSkip, const DynArray<MEMARRAYTYPE> &dvOriZ, GDALRasterBand *fixed
+	               , int nX, int nY, bool hasNoData, MEMARRAYTYPE noData, int radius ) {
+	if( fixed ) {
+		CPLErr err = fixed->RasterIO( GF_Read, 0, 0, nX, nY, dvSkip[0], nX, nY, GDT_Byte, 0, 0 );
+		if( err != CE_None ) {
+			wxLogError("Error in demFit: reading the mask");
+		}
+	} else {
+		memset( dvSkip[0], 0, sizeof(unsigned char) * nX * nY );
+	}
+	if( !hasNoData )
+		return;
+	for( int row = 0; row < nY; row++ )
+		for( int col = 0; col < nX; col++ ) {
+			if( !isNoData( dvOriZ[row][col], hasNoData, noData ) )
+				continue;
+			for( int r = std::max(0, row - radius); r <= std::min(nY - 1, row + radius); r++ )
+				for( int c = std::max(0, col - radius); c <= std::min(nX - 1, col + radius); c++ )
+					dvSkip[r][c] = 1;
+		}
+}
+
+}  // namespace
+
+
+
 int demFit( enumMethod method, GDALRasterBand *resZ, GDALRasterBand *oriZ, GDALRasterBand *fixed, double dx, double dy
 	      , ParFit &param, GDALRasterBand *baseZ, GDALRasterBand *resDiffs, int offsetX, int offsetY
 		  , GDALRasterBand *resZO, GDALRasterBand *resDO ) {
@@ -136,16 +180,15 @@ int demFit( enumMethod method, GDALRasterBand *resZ, GDALRasterBand *oriZ, GDALR
         wxLogError("Error in demFit");
     }
 
-	DynArray<MEMARRAYTYPE> dvResZ(nY, nX);
-	dvResZ.copy( dvOriZ );
+	int hasNoDataFlag = FALSE;
+	const double noDataValue = oriZ->GetNoDataValue( &hasNoDataFlag );
+	const bool hasNoData = hasNoDataFlag != FALSE;
+	const MEMARRAYTYPE noData = static_cast<MEMARRAYTYPE>( noDataValue );
 
-	DynArray<unsigned char> dvFixed( fixed ? nY : 0, fixed ? nX : 0 );
-	if( fixed ) {
-        CPLErr err2 = fixed->RasterIO(GF_Read, 0, 0, nX, nY, dvFixed[0], nX, nY, GDT_Byte, 0, 0);
-        if(err2 != CE_None){
-            wxLogError("Error in demFit");
-        }
-    }
+	// pixels never modified, NoData included
+	DynArray<unsigned char> dvFixed( nY, nX );
+	buildFixedMask( dvFixed, dvOriZ, fixed, nX, nY, hasNoData, noData
+	              , method == planefit ? static_cast<int>(ceil(param.pixR)) : 1 );
 
 	DynArray<MEMARRAYTYPE> dvBaseZ( param.deepening == ParFit::lowerLimit ? nY : 0, param.deepening == ParFit::lowerLimit ? nX : 0 );
 	if( param.deepening == ParFit::lowerLimit ) {
@@ -155,89 +198,123 @@ int demFit( enumMethod method, GDALRasterBand *resZ, GDALRasterBand *oriZ, GDALR
         }
     }
 
+	// Two buffers exchanged after each iteration: dvResZ holds the surface of the previous iteration, dvBorder
+	// receives the new one. Every non fixed pixel is written at each iteration, the fixed ones keep their
+	// original value in both buffers. Each pixel only depends on dvResZ: the rows can be computed in parallel
+	// and the result doesn't depend on the number of threads.
+	DynArray<MEMARRAYTYPE> dvResZ(nY, nX);
+	dvResZ.copy( dvOriZ );
 	DynArray<MEMARRAYTYPE> dvBorder( nY, nX );
 	dvBorder.copy( dvResZ );
 	int k = 1, c = 0;
+
+	// local copies: the compiler keeps them in registers inside the OpenMP loop
+	const double maxThickness = param.maxThickness;
+	const double tolerance = param.tolerance;
+	const double mindiff = param.mindiff;
+	const bool bSlopeLimit = param.bSlopeLimit;
+	const double dSlopeLimit = param.dSlopeLimit;
+	const double pixR = param.pixR;
+	const int deepening = param.deepening;
+	// same as comp, inlined (comparison in MEMARRAYTYPE as comp does)
+	const bool increasing = param.increasing;
+	auto better = [increasing]( MEMARRAYTYPE a, MEMARRAYTYPE b ) { return increasing ? a < b : a > b; };
     
     tmPercent myPercent (param.maxiter);
 	while( k > 0 && c < param.maxiter ) {
 		k = 0;
 		c++;
-		for( int row = 1; row < nY - 1; row++ )
-			for( int col = 1; col < nX - 1; col++ )
-				if( !fixed || !dvFixed[row][col] )
+#ifdef _OPENMP
+#pragma omp parallel for reduction(+:k) schedule(dynamic, 8)
+#endif
+		for( int row = 1; row < nY - 1; row++ ) {
+			// rows used by the 4 neighbours scheme
+			const MEMARRAYTYPE *zUp = dvResZ[row-1], *z = dvResZ[row], *zDown = dvResZ[row+1];
+			const MEMARRAYTYPE *zOri = dvOriZ[row];
+			const MEMARRAYTYPE *zBase = deepening == ParFit::lowerLimit ? dvBaseZ[row] : NULL;
+			const unsigned char *zFixed = dvFixed[row];
+			MEMARRAYTYPE *zNew = dvBorder[row];
+			for( int col = 1; col < nX - 1; col++ ) {
+				if( zFixed[col] )
+					continue;
 				switch(method) {
 				case SLBL: {
-					double min4 = dvResZ[row][col];
+					double min4 = z[col];
 					double lowval = 0.0;  // unused in normal mode
-					switch( param.deepening ) {
+					switch( deepening ) {
 					case ParFit::normal:
 						break;
 					case ParFit::notDeepening:
-						lowval = mmin4( dvResZ[row-1][col], dvResZ[row+1][col], dvResZ[row][col-1], dvResZ[row][col+1], comp );
+						lowval = mmin4( zUp[col], zDown[col], z[col-1], z[col+1], comp );
 						break;
 					case ParFit::lowerLimit:
-						lowval = dvBaseZ[row][col];
+						lowval = zBase[col];
 						break;
 					}
 					int isMod = 0;
-					if( fabs(dvOriZ[row][col] - dvResZ[row][col]) - dTolerance > param.maxThickness ) {
-						min4 = dvOriZ[row][col] + grsign * param.maxThickness;
+					if( fabs(zOri[col] - z[col]) - dTolerance > maxThickness ) {
+						min4 = zOri[col] + grsign * maxThickness;
 					} else {
-						double diff_z_y = fabs(dvResZ[row-1][col] - dvResZ[row+1][col]);
-						double diff_z_x = fabs(dvResZ[row][col-1] - dvResZ[row][col+1]);
+						double diff_z_y = fabs(zUp[col] - zDown[col]);
+						double diff_z_x = fabs(z[col-1] - z[col+1]);
 						double slope = 0;
-						if( param.bSlopeLimit )
+						if( bSlopeLimit )
 							slope = returnSlope(dvResZ, dx, dy, row, col);
-						double mean = param.tolerance;
+						double mean = tolerance;
 						if( diff_z_y > diff_z_x )
-							mean += (dvResZ[row-1][col] + dvResZ[row+1][col]) / 2;
+							mean += (zUp[col] + zDown[col]) / 2;
 						else
-							mean += (dvResZ[row][col-1] + dvResZ[row][col+1]) / 2;
-						if( comp(dvResZ[row][col], mean) ) {
-							if( fabs(dvOriZ[row][col] - mean) - dTolerance <= param.maxThickness )
+							mean += (z[col-1] + z[col+1]) / 2;
+						if( better(z[col], mean) ) {
+							if( fabs(zOri[col] - mean) - dTolerance <= maxThickness )
 								min4 = mean;
 							else
-								min4 = dvOriZ[row][col] + grsign * param.maxThickness;
-							if( param.bSlopeLimit && slope < param.dSlopeLimit ) {
-								min4 = mean - param.tolerance;
+								min4 = zOri[col] + grsign * maxThickness;
+							if( bSlopeLimit && slope < dSlopeLimit ) {
+								min4 = mean - tolerance;
 								lowval = min4;
 							}
 							isMod = 1;
-							if( param.deepening != ParFit::normal && comp( lowval, min4 ) )
+							if( deepening != ParFit::normal && better( lowval, min4 ) )
 								min4 = lowval;
 						}
 					}
-					dvBorder[row][col] = min4;
-					if( fabs(dvResZ[row][col] - dvBorder[row][col]) > param.mindiff )
+					zNew[col] = min4;
+					if( fabs(z[col] - zNew[col]) > mindiff )
 						k += isMod;
 				} break;
 				case planefit: {
-					double a, b, c;
-					if( fitPlaneV( dvResZ, nX, nY, dx, dy, row, col, param.pixR, a, b, c ) && comp(dvResZ[row][col], c)
-						&& fabs(dvOriZ[row][col] - c) < param.maxThickness
-						&& (!param.bSlopeLimit || atan(sqrt(a*a+b*b))>param.dSlopeLimit))
-						dvBorder[row][col] = c;
+					double a, b, cp;
+					if( fitPlaneV( dvResZ, nX, nY, dx, dy, row, col, pixR, a, b, cp ) && comp(dvResZ[row][col], cp)
+						&& fabs(dvOriZ[row][col] - cp) < maxThickness
+						&& (!bSlopeLimit || atan(sqrt(a*a+b*b))>dSlopeLimit))
+						zNew[col] = cp;
+					else
+						zNew[col] = dvResZ[row][col];
 
-					if( dvResZ[row][col] - dvBorder[row][col] > param.mindiff )
+					if( dvResZ[row][col] - zNew[col] > mindiff )
 						k++;
 				} break;
 				case LIP: {
-					double avg = (dvResZ[row-1][col] + dvResZ[row][col-1] + dvResZ[row+1][col] + dvResZ[row][col+1]) / 4;
+					double avg = (zUp[col] + z[col-1] + zDown[col] + z[col+1]) / 4;
 
-					if( param.deepening != ParFit::notDeepening || comp(dvResZ[row][col], avg) )
-						dvBorder[row][col] = avg;
+					if( deepening != ParFit::notDeepening || better(z[col], avg) )
+						zNew[col] = avg;
+					else
+						zNew[col] = z[col];
 
-					if( fabs(dvResZ[row][col] - dvBorder[row][col]) > param.mindiff )
+					if( fabs(z[col] - zNew[col]) > mindiff )
 						k++;
 				} break;
 				}
-		dvResZ.copy( dvBorder );
+			}
+		}
+		dvResZ.swap( dvBorder );
 		
         // update optional wxProgressDialog
         if (param.reportProgressDlg != NULL){
             if (param.reportProgressDlg->WasCancelled() == true) {
-                return c;
+                return DEMFIT_CANCELLED;
             }
             
             myPercent.SetValue(c);
@@ -245,14 +322,19 @@ int demFit( enumMethod method, GDALRasterBand *resZ, GDALRasterBand *oriZ, GDALR
                 param.reportProgressDlg->Update(myPercent.GetPercent(), wxString::Format(_("Please wait (Iteration: %d)"), c));
             }
         }
-        
-        /*if( param.reportProgress && !(c % param.reportInterval ) )
-			if( !param.reportProgress(wxString::Format(_T("Iteration: %d"), c).c_str(), param.reportObject)){
-				throw demexception( "Execution Canceled" );
-            }*/
+
+        // optional callback, returns false to cancel
+        if( param.reportProgress && param.reportInterval > 0 && !(c % param.reportInterval) ) {
+            if( !param.reportProgress(wxString::Format("Iteration: %d", c).utf8_str(), param.reportObject) ) {
+                return DEMFIT_CANCELLED;
+            }
+        }
 	}
 
 	if( resZ ) {
+		if( hasNoData ) {
+			resZ->SetNoDataValue( noDataValue );
+		}
         CPLErr err4 = resZ->RasterIO(GF_Write, 0, 0, nX, nY, dvResZ[0], nX, nY, GDT_TYPE, 0, 0);
         if(err4 != CE_None){
             wxLogError("Error in demFit: resZ");
@@ -269,7 +351,8 @@ int demFit( enumMethod method, GDALRasterBand *resZ, GDALRasterBand *oriZ, GDALR
 	param.volume = 0;
 	for( int row = 0; row < nY; row++ )
 		for( int col = 0; col < nX; col++ )
-			param.volume += dvOriZ[row][col] - dvResZ[row][col];
+			if( !isNoData( dvOriZ[row][col], hasNoData, noData ) )
+				param.volume += dvOriZ[row][col] - dvResZ[row][col];
 
 	param.volume *= fabs(dx) * fabs(dy);
 

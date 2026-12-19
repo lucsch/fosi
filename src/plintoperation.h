@@ -32,6 +32,11 @@ public:
     bool ComputeLineFullResolution (vrCoordinate * coord);
     bool ComputeLineSmallResolution (vrCoordinate * coord);
 
+    /// Replace each DEM value of a row by its position relative to the plane a*x + b*y + c*z + d = 0
+    /// (plane = {a, b, c, d}): -1, 0 or 1. x and y are the coordinates of the pixel centres, computed from the
+    /// GDAL geotransform.
+    static void ClassifyRow(const double plane[4], const double geotransform[6], int row, float * values, int width);
+
     
 private:
     vrLayerRasterGDAL * m_MNT;
@@ -43,7 +48,7 @@ private:
     OGRPoint _MultiplyVector (OGRPoint v1, OGRPoint v2);
     bool _ConvertPolygonToLines (vrLayerVectorOGR * polyvector);
     void _ComputeABCD (double & a, double & b, double & c, double & d);
-    float _IsUnderOrAbovePlane (const double & a, const double & b, const double & c, const double & d, OGRPoint * pt);
+    static float _IsUnderOrAbovePlane (const double & a, const double & b, const double & c, const double & d, OGRPoint * pt);
 };
 
 #endif
