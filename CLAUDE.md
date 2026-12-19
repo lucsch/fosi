@@ -16,7 +16,7 @@ cmake --preset conan-release
 cmake --build --preset conan-release
 ```
 
-- The `cppstd=gnu20` settings (`=20` with MSVC) are mandatory: the ConanCenter binaries of gdal/3.13.3 and arrow/26 are C++20, otherwise GDAL is "Invalid". FOSI itself is C++17.
+- The `cppstd=gnu20` settings (`=20` with MSVC) are mandatory: the ConanCenter binaries of gdal/3.13.3 and arrow/26 are C++20, otherwise GDAL is "Invalid". FOSI itself is C++17. With MSVC also pass `-s sentry-native/*:compiler.cppstd=17` (`conan profile detect` defaults to C++14 there; sentry-native requires 17, see windows-build.yml).
 - Goal of `conanfile.py`: use ConanCenter binaries as much as possible. Keep the default options of wxWidgets/GDAL, and pin direct dependencies (`geos`, `libcurl`) to the versions in gdal's graph: another version changes the package_id and forces a source build. `sentry-native` (and `libunwind` on Linux) is always built from sources (its binaries use zlib 1.3, wx/GDAL zlib 1.4). `libmount/*:shared=True` avoids a duplicate `crc32c` symbol between libgdal and libblkid on Linux.
 - `layout()` builds in `cmake-build-<build_type>` (not `build/`, which holds CMake scripts). `generate()` copies PROJ/GDAL data and `crashpad_handler` into `cmake-build-<type>/bin` (into `Fosi.app/Contents` on macOS). Run the app after sourcing `generators/conanrun.sh`.
 - Debug-symbol builds: `-s build_type=Release -s '&:build_type=RelWithDebInfo'` (deps stay Release binaries) and the `conan-relwithdebinfo` presets; with Visual Studio the configure preset is `conan-default`.

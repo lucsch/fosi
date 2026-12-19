@@ -17,6 +17,8 @@ cmake --build --preset conan-release
 
 With MSVC, use `compiler.cppstd=20` instead of `gnu20`: the ConanCenter binaries of GDAL 3.13.3 and
 Arrow 26 are built in C++20, without these settings GDAL is reported as invalid. FOSI stays in C++17.
+Also add `-s 'sentry-native/*:compiler.cppstd=17'` with MSVC: `conan profile detect` sets C++14 there,
+and sentry-native (built from sources) requires C++17.
 On Linux, add `-c tools.system.package_manager:mode=install -c tools.system.package_manager:sudo=True`
 so that Conan installs the required system packages.
 

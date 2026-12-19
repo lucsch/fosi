@@ -18,8 +18,8 @@ class Fosi(ConanFile):
         # wxWidgets, GDAL and their dependencies are prebuilt binaries from ConanCenter:
         # keep their default options, otherwise Conan has to build them from sources.
         # The ConanCenter binaries of gdal/3.13.3 (and arrow/26) are built in C++20: pass
-        # "-s gdal/*:compiler.cppstd=gnu20 -s arrow/*:compiler.cppstd=gnu20" ("=20" with MSVC),
-        # see README.md.
+        # "-s gdal/*:compiler.cppstd=gnu20 -s arrow/*:compiler.cppstd=gnu20" ("=20" with MSVC,
+        # plus "-s sentry-native/*:compiler.cppstd=17" as MSVC defaults to C++14), see README.md.
         self.requires("wxwidgets/3.3.4")
         self.requires("gdal/3.13.3")
 

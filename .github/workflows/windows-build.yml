@@ -21,12 +21,14 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       # Dependencies in Release (ConanCenter binaries), FOSI in RelWithDebInfo for the
       # debug symbols (pdb) sent to Sentry. GDAL 3.13.3 and Arrow 26 binaries are
-      # built in C++20 (see README.md).
+      # built in C++20 (see README.md). sentry-native requires C++17, above the
+      # C++14 that "conan profile detect" sets for MSVC.
       CONAN_ARGS: >-
         -s build_type=Release
         -s &:build_type=RelWithDebInfo
         -s gdal/*:compiler.cppstd=20
         -s arrow/*:compiler.cppstd=20
+        -s sentry-native/*:compiler.cppstd=17
       BUILD_DIR: cmake-build-relwithdebinfo
 
     steps:
