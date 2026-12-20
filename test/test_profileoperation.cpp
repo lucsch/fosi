@@ -6,6 +6,7 @@
 #include <ogrsf_frmts.h>
 #include <wx/ffile.h>
 #include <wx/filename.h>
+#include <wx/utils.h>
 
 #include <memory>
 #include <string>
@@ -106,33 +107,40 @@ void CreateDem(const wxFileName& path) {
     GDALClose(ds);
 }
 
-wxFileName TempFile(const wxString& prefix, const wxString& ext) {
-    wxFileName name(wxFileName::CreateTempFileName(prefix));
-    wxRemoveFile(name.GetFullPath());
-    name.SetExt(ext);
-    return name;
+// A new empty folder for the files of one test. Not wxFileName::CreateTempFileName: on Windows it keeps only 3
+// letters of the prefix and a number taken from the clock, so the test processes that ctest runs in parallel got
+// the same file names. The process id makes the folder unique between processes, the counter within one.
+wxFileName CreateTestDir() {
+    for (int i = 0;; i++) {
+        wxFileName dir = wxFileName::DirName(wxFileName::GetTempDir());
+        dir.AppendDir(wxString::Format("fosi-test-%lu-%d", wxGetProcessId(), i));
+        if (!dir.DirExists()) {
+            EXPECT_TRUE(dir.Mkdir());
+            return dir;
+        }
+    }
 }
 
 class ProfileExport : public ::testing::Test {
   protected:
+    wxFileName m_dir;
     wxFileName m_dem;
     wxFileName m_xlsx;
     wxFileName m_csv;
-    vrLayerRasterGDAL m_layer;
+    std::unique_ptr<vrLayerRasterGDAL> m_layer_ptr = std::make_unique<vrLayerRasterGDAL>();
+    vrLayerRasterGDAL& m_layer = *m_layer_ptr;
 
     void SetUp() override {
-        m_dem = TempFile("fosi-dem", "tif");
-        m_xlsx = TempFile("fosi-profile", "xlsx");
-        m_csv = TempFile("fosi-profile", "csv");
+        m_dir = CreateTestDir();
+        m_dem = wxFileName(m_dir.GetPath(), "fosi-dem.tif");
+        m_xlsx = wxFileName(m_dir.GetPath(), "fosi-profile.xlsx");
+        m_csv = wxFileName(m_dir.GetPath(), "fosi-profile.csv");
         CreateDem(m_dem);
         ASSERT_TRUE(m_layer.Open(m_dem));
     }
     void TearDown() override {
-        for (const wxFileName& file : {m_dem, m_xlsx, m_csv}) {
-            if (file.FileExists()) {
-                wxRemoveFile(file.GetFullPath());
-            }
-        }
+        m_layer_ptr.reset();  // Windows can't delete an open file
+        wxFileName::Rmdir(m_dir.GetPath(), wxPATH_RMDIR_RECURSIVE);
     }
 
     std::string DemName() const {
