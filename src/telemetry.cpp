@@ -69,12 +69,23 @@ bool _init(bool with_crash_backend) {
     sentry_options_set_database_path(options, database.GetPath().utf8_str());
 #endif
     sentry_options_set_release(options, _release_name().utf8_str());
-#ifdef NDEBUG
-    sentry_options_set_environment(options, "production");
+
+    // Define the platform
+#if defined (__WXMSW__)
+    const wxString platform = "windows";
+#elif defined (__WXOSX__)
+    const wxString platform = "macos";
 #else
-    sentry_options_set_environment(options, "development");
+    const wxString platform = "linux";
+#endif
+
+#ifdef NDEBUG
+    const wxString environment = "production-" + platform;
+#else
+    const wxString environment = "development-" + platform;
     sentry_options_set_debug(options, 1);
 #endif
+    sentry_options_set_environment(options, environment.utf8_str());
     // Uploads (crashpad included) only happen while consent is given: it lets ApplySettings() stop crash reports
     // immediately, crashpad can't be uninstalled by sentry_close() on macOS.
     sentry_options_set_require_user_consent(options, 1);

@@ -222,7 +222,13 @@ void Frame::_CreateMenus() {
 
     // WINDOW
     wxMenu* m_menu2 = new wxMenu();
+    // if OSX, we add the Window menu to the view menu, otherwise it will not be displayed
+    #if defined (__WXMAC__)
+        m_menu6->AppendSeparator();
+        m_menu6->Append(new wxMenuItem(m_menu6, MENU_WINDOW_LOG, _("Log window...\tCtrl+L"), wxEmptyString, wxITEM_NORMAL));
+    #else
     m_menu2->Append(new wxMenuItem(m_menu2, MENU_WINDOW_LOG, _("Log window...\tCtrl+L"), wxEmptyString, wxITEM_NORMAL));
+    #endif
 
     // Bug #42, append preference into the Window menu, except for Mac where it goes into Application menu
     m_menu2->Append(new wxMenuItem(m_menu2, wxID_PREFERENCES));
