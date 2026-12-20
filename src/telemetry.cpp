@@ -51,8 +51,8 @@ wxString _release_name() {
     return release;
 }
 
-/// Starts Sentry. Without crash reports the crash backend (crashpad) is not installed at all: only events sent
-/// explicitly (the startup ping) can leave the computer.
+/// Starts Sentry. Without crash reports the crash backend (crashpad) is not installed at all: only the session
+/// started explicitly by Start() (usage statistics) can leave the computer.
 bool _init(bool with_crash_backend) {
     wxFileName database(wxStandardPaths::Get().GetUserDataDir(), wxEmptyString);
     database.AppendDir(".sentry-native");
@@ -81,6 +81,9 @@ bool _init(bool with_crash_backend) {
     if (!with_crash_backend) {
         sentry_options_set_backend(options, nullptr);
     }
+    // The session (Release Health: starts and active installations) is started by Start() once the user is set and
+    // only with usage statistics: the automatic one would start before the user and even without usage statistics.
+    sentry_options_set_auto_session_tracking(options, 0);
     if (sentry_init(options) != 0) {  // sentry_init takes ownership of options
         wxLogWarning(_("Unable to initialise the crash reporting."));
         return false;
@@ -91,30 +94,23 @@ bool _init(bool with_crash_backend) {
 }
 
 void _set_user(bool send_usage) {
-    if (!send_usage) {
+    const wxString id = send_usage ? GetInstallationId() : wxString();
+    if (id.IsEmpty()) {
         sentry_remove_user();
         return;
     }
     sentry_value_t user = sentry_value_new_object();
-    sentry_value_set_by_key(user, "id", sentry_value_new_string(GetInstallationId().utf8_str()));
+    sentry_value_set_by_key(user, "id", sentry_value_new_string(id.utf8_str()));
     sentry_set_user(user);
-}
-
-/// One event per application start, grouped in a single Sentry issue: its "users" count is the number of
-/// installations (one random id each) and its event count the number of starts.
-void _send_startup_ping() {
-    sentry_value_t event = sentry_value_new_message_event(SENTRY_LEVEL_INFO, "telemetry", "Application started");
-    sentry_value_t fingerprint = sentry_value_new_list();
-    sentry_value_append(fingerprint, sentry_value_new_string("fosi-startup-ping"));
-    sentry_value_set_by_key(event, "fingerprint", fingerprint);
-    sentry_capture_event(event);
 }
 
 }  // namespace
 
 wxString GetInstallationId() {
     wxConfigBase* config = wxConfigBase::Get(false);
-    wxASSERT(config);
+    if (config == nullptr) {
+        return wxEmptyString;
+    }
     const wxString key = CONFIG_SECTION + "/" + CONFIG_INSTALL_ID;
     wxString id = config->Read(key, wxEmptyString);
     if (id.IsEmpty()) {
@@ -139,23 +135,29 @@ void Start() {
     _set_user(settings.send_usage);
     sentry_user_consent_give();
     if (settings.send_usage) {
-        _send_startup_ping();
+        // one session per application start, the installation id (user) counts the active installations
+        sentry_start_session();
     }
 }
 
 void ApplySettings() {
     const Settings settings = _read_settings();
     if (!s_running) {
-        // Sentry was off: start it for crash reports only, the startup ping was already skipped for this session.
+        // Sentry was off: start it for crash reports only, no session (this start was not counted).
         if (settings.send_crash && _init(true)) {
             _set_user(settings.send_usage);
             sentry_user_consent_give();
         }
         return;
     }
+    if (!settings.send_usage) {
+        // before removing the user: the session must end with the id it started with
+        sentry_end_session();
+    }
     _set_user(settings.send_usage);
     if (settings.send_crash && !s_crash_backend) {
-        // started for the ping only: restart with the crash backend
+        // started for usage statistics only: restart with the crash backend, without a new session (this start
+        // would be counted twice)
         sentry_close();
         s_running = false;
         if (_init(true)) {

@@ -13,12 +13,14 @@
 #include <wx/wx.h>
 #endif
 
-/// Sentry based telemetry: crash reports and an anonymous "startup" ping used to count the users.
+/// Sentry based telemetry: crash reports and anonymous sessions (Sentry Release Health) used to count the starts and
+/// the active installations.
 /// The user's choices are stored in the wxConfig section TELEMETRY (see PreferenceDlg). The wxConfig
 /// object must be created before calling any of these functions.
 namespace Telemetry {
 
-/// Initialise Sentry according to the preferences and send the startup ping. Call once in App::OnInit().
+/// Initialise Sentry according to the preferences and start the session (usage statistics). Call once in
+/// App::OnInit().
 void Start();
 
 /// Apply the preferences after they were changed in the preference dialog (starts or stops Sentry).
