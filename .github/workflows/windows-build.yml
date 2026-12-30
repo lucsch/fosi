@@ -74,7 +74,7 @@ jobs:
       run: cpack -C RelWithDebInfo -G ZIP
 
     - name: Upload
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         path: |
           ${{ env.BUILD_DIR }}/*.zip
